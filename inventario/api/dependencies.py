@@ -4,16 +4,7 @@ import sqlite3
 from fastapi import Depends, HTTPException, Request
 
 from inventario.domain.entities import UsuarioAutenticado
-from inventario.repositories.sqlite_repo import (
-    SqliteCategoriaRepository,
-    SqliteMovimientoRepository,
-    SqliteOrdenRepository,
-    SqliteProcesoRepository,
-    SqliteProductoRepository,
-    SqliteServicioGeneralRepository,
-    SqliteStockRepository,
-    SqliteUsuarioRepository,
-)
+from inventario.repositories.fabrica import repositorios_sqlite
 from inventario.services.auth_service import AuthService
 from inventario.services.categoria_service import CategoriaService
 from inventario.services.inventario_service import InventarioService
@@ -48,51 +39,63 @@ def get_conexion(request: Request):
         conn.close()
 
 
-def get_auth_service(conn=Depends(get_conexion)):
-    return AuthService(SqliteUsuarioRepository(conn))
+def get_repositorios(request: Request):
+    """Bundle de repositorios del backend activo.
+
+    SQLite: una conexion por request (como siempre). Supabase: el bundle del proceso (un cliente).
+    """
+    estado = request.app.state
+    if getattr(estado, "backend", "sqlite") == "supabase":
+        yield estado.repositorios
+        return
+    conn = _abrir_conexion(estado.ruta_db)
+    try:
+        yield repositorios_sqlite(conn)
+    finally:
+        conn.close()
 
 
-def get_inventario_service(conn=Depends(get_conexion)):
-    return InventarioService(SqliteProductoRepository(conn))
+def get_auth_service(repos=Depends(get_repositorios)):
+    return AuthService(repos.usuarios)
 
 
-def get_stock_service(conn=Depends(get_conexion)):
-    return StockService(SqliteStockRepository(conn), SqliteCategoriaRepository(conn))
+def get_inventario_service(repos=Depends(get_repositorios)):
+    return InventarioService(repos.productos)
 
 
-def get_categoria_service(conn=Depends(get_conexion)):
-    return CategoriaService(SqliteCategoriaRepository(conn))
+def get_stock_service(repos=Depends(get_repositorios)):
+    return StockService(repos.stock, repos.categorias)
 
 
-def get_movimientos_service(conn=Depends(get_conexion)):
-    return MovimientosService(SqliteMovimientoRepository(conn))
+def get_categoria_service(repos=Depends(get_repositorios)):
+    return CategoriaService(repos.categorias)
 
 
-def get_orden_service(conn=Depends(get_conexion)):
-    return OrdenService(
-        SqliteOrdenRepository(conn),
-        SqliteProcesoRepository(conn),
-        SqliteServicioGeneralRepository(conn),
-    )
+def get_movimientos_service(repos=Depends(get_repositorios)):
+    return MovimientosService(repos.movimientos)
 
 
-def get_proceso_service(conn=Depends(get_conexion)):
-    return ProcesoService(SqliteProcesoRepository(conn))
+def get_orden_service(repos=Depends(get_repositorios)):
+    return OrdenService(repos.ordenes, repos.procesos, repos.servicios)
 
 
-def get_servicio_general_service(conn=Depends(get_conexion)):
-    return ServicioGeneralService(SqliteServicioGeneralRepository(conn))
+def get_proceso_service(repos=Depends(get_repositorios)):
+    return ProcesoService(repos.procesos)
 
 
-def get_reporte_service(conn=Depends(get_conexion)):
-    return ReporteService(SqliteOrdenRepository(conn))
+def get_servicio_general_service(repos=Depends(get_repositorios)):
+    return ServicioGeneralService(repos.servicios)
 
 
-def get_producto_service(conn=Depends(get_conexion)):
-    return ProductoService(SqliteProductoRepository(conn))
+def get_reporte_service(repos=Depends(get_repositorios)):
+    return ReporteService(repos.ordenes)
 
 
-def usuario_de_sesion(request: Request, conn):
+def get_producto_service(repos=Depends(get_repositorios)):
+    return ProductoService(repos.productos)
+
+
+def usuario_de_sesion(request: Request, usuarios):
     """Usuario de la sesion, o None sin sesion o si ya no existe (limpia la sesion)."""
     usuario_id = request.session.get(SESSION_USUARIO_ID)
     username = request.session.get(SESSION_USERNAME)
@@ -100,15 +103,15 @@ def usuario_de_sesion(request: Request, conn):
         return None
     # La cookie esta firmada pero puede sobrevivir al usuario (base reseteada o
     # usuario borrado): se confirma contra `usuarios` antes de operar.
-    usuario = SqliteUsuarioRepository(conn).obtener_por_id(usuario_id)
+    usuario = usuarios.obtener_por_id(usuario_id)
     if usuario is None:
         request.session.clear()
         return None
     return UsuarioAutenticado(id=usuario.id, username=usuario.username)
 
 
-def get_current_user(request: Request, conn=Depends(get_conexion)) -> UsuarioAutenticado:
-    usuario = usuario_de_sesion(request, conn)
+def get_current_user(request: Request, repos=Depends(get_repositorios)) -> UsuarioAutenticado:
+    usuario = usuario_de_sesion(request, repos.usuarios)
     if usuario is None:
         raise HTTPException(status_code=401, detail=MENSAJE_NO_AUTENTICADO)
     return usuario

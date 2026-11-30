@@ -46,6 +46,7 @@ from inventario.domain.errors import (
     StockInsuficiente,
     StockInsuficienteOrden,
 )
+from inventario.repositories.fabrica import repositorios_supabase
 from inventario.repositories.sqlite_repo import (
     SqliteUsuarioRepository,
     conectar,
@@ -75,7 +76,27 @@ def inicializar_base(ruta_db, password_admin, repo_cls=SqliteUsuarioRepository):
         conn.close()
 
 
-def crear_app(*, ruta_db=None, secret_key=None, password_admin=_SIN_VALOR, https_only=None):
+def _configuracion_supabase(supabase_url, supabase_key):
+    """(url, clave) con los de entorno como respaldo; falla nombrando lo que falte, sin valores."""
+    url = supabase_url if supabase_url is not None else config.supabase_url()
+    key = supabase_key if supabase_key is not None else config.supabase_key()
+    faltantes = [
+        nombre
+        for nombre, valor in ((config.ENV_SUPABASE_URL, url), (config.ENV_SUPABASE_KEY, key))
+        if not valor or not valor.strip()
+    ]
+    if faltantes:
+        raise RuntimeError(
+            "Con INVENTARIO_BACKEND=supabase faltan variables de entorno: " + ", ".join(faltantes) + "."
+        )
+    return url, key
+
+
+def crear_app(
+    *, ruta_db=None, secret_key=None, password_admin=_SIN_VALOR, https_only=None,
+    backend=None, supabase_url=None, supabase_key=None, funcion_version=None,
+):
+    """`funcion_version` es un parametro interno (tests): nombre de la funcion que verifica el esquema."""
     ruta_db = ruta_db or config.ruta_db()
     if secret_key is None:
         secret_key = config.secret_key()
@@ -84,6 +105,9 @@ def crear_app(*, ruta_db=None, secret_key=None, password_admin=_SIN_VALOR, https
             f"Falta la variable de entorno {config.ENV_SECRET_KEY}. Generala con: "
             'python -c "import secrets; print(secrets.token_urlsafe(32))"'
         )
+    backend = config.normalizar_backend(backend) if backend is not None else config.backend()
+    if backend == "supabase":
+        supabase_url, supabase_key = _configuracion_supabase(supabase_url, supabase_key)
     if https_only is None:
         https_only = config.session_https_only()
     if password_admin is _SIN_VALOR:
@@ -91,6 +115,21 @@ def crear_app(*, ruta_db=None, secret_key=None, password_admin=_SIN_VALOR, https
 
     @asynccontextmanager
     async def lifespan(app):
+        app.state.backend = backend
+        if backend == "supabase":
+            # Sin tablas ni usuarios nuevos: solo se verifica que la base responde y tiene el esquema.
+            # Import diferido: con backend sqlite el paquete `supabase` no hace falta.
+            from inventario.repositories.supabase_repo import (
+                FUNCION_VERSION,
+                crear_cliente,
+                verificar_esquema,
+            )
+
+            cliente = crear_cliente(supabase_url, supabase_key)
+            verificar_esquema(cliente, funcion_version or FUNCION_VERSION)
+            app.state.repositorios = repositorios_supabase(cliente)
+            yield
+            return
         generada = inicializar_base(ruta_db, password_admin)
         if generada is not None:
             log.warning(

@@ -36,6 +36,7 @@
 **Alternativas consideradas**: CLI con stdlib según el brief (menú de consola, `getpass`).
 **Justificación**: evita escribir y descartar una interfaz de consola; la API ya queda lista para el frontend; `/docs` da verificación manual inmediata.
 **Trade-offs aceptados**: se aparta del brief; dependencias externas desde el Paso 1 (entorno virtual y `requirements*.txt`); la contraseña de `/docs` no se enmascara; la contraseña aleatoria del admin queda en el log del servidor.
+**Aclaración (C-07, 2026-11-30, Q9)**: las "herramientas de operador" (p. ej. el script de seed `inventario/herramientas/sembrar_admin.py`, o los scripts de prueba) son comandos auxiliares que ejecuta quien opera el sistema; no son una CLI de usuario final. La interfaz de uso sigue siendo la web y la API, y esta decisión no cambia.
 
 ### DD-04 — Sesión por cookie firmada (Starlette `SessionMiddleware`)
 **Decisión**: sesión con cookie firmada con `SECRET_KEY` mediante `SessionMiddleware` (requiere `itsdangerous`); HttpOnly, SameSite=Lax, `https_only` en producción. La dependencia `get_current_user` devuelve 401 sin sesión.
@@ -49,7 +50,8 @@
 **Contexto**: riesgo de exposición de clave.
 **Alternativas consideradas**: anon key + RLS con políticas por usuario.
 **Justificación**: la autenticación es propia (tabla `usuarios`), no Supabase Auth; RLS no aportaría control real.
-**Trade-offs aceptados**: la clave es muy poderosa; si se filtra compromete toda la base. Debe vivir solo en `.env` local (gitignored) y en variables de Vercel. Mitigación opcional: habilitar RLS sin políticas para bloquear la anon key.
+**Implementado en C-07 (2026-11-30)**: RLS habilitado **sin políticas** en las 13 tablas como defensa extra (PA-07 resuelta), con privilegios revocados a `anon`/`authenticated`/`PUBLIC` y `EXECUTE` de las RPC solo para `service_role`. Verificado en el proyecto de prueba: 13 tablas con RLS, 0 políticas, sin privilegios de tabla para `anon`/`authenticated`.
+**Trade-offs aceptados**: la clave es muy poderosa; si se filtra compromete toda la base. Debe vivir solo en `.env` local (gitignored) y en variables de Vercel. Las políticas no se crean: el acceso es solo desde el backend.
 
 ### DD-06 — Atomicidad vía funciones RPC en Postgres
 **Decisión**: crear orden, borrar orden con reintegro e ingreso/egreso con movimiento se implementan como funciones PL/pgSQL en `schema.sql`, invocadas por RPC.

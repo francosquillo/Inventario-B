@@ -57,3 +57,48 @@ class SessionHttpsOnlyTest(unittest.TestCase):
             with self.subTest(valor=valor):
                 with mock.patch.dict(os.environ, {"SESSION_HTTPS_ONLY": valor}):
                     self.assertIs(config.session_https_only(), False)
+
+
+class BackendTest(unittest.TestCase):
+    def test_sqlite_por_defecto_sin_variable_o_vacia(self):
+        with mock.patch.dict(os.environ, clear=True):
+            self.assertEqual(config.backend(), "sqlite")
+        for valor in ("", "   "):
+            with self.subTest(valor=valor):
+                with mock.patch.dict(os.environ, {"INVENTARIO_BACKEND": valor}):
+                    self.assertEqual(config.backend(), "sqlite")
+
+    def test_supabase_y_normalizacion(self):
+        for valor, esperado in (
+            ("supabase", "supabase"), ("SQLite", "sqlite"), ("  Supabase ", "supabase"),
+        ):
+            with self.subTest(valor=valor):
+                with mock.patch.dict(os.environ, {"INVENTARIO_BACKEND": valor}):
+                    self.assertEqual(config.backend(), esperado)
+
+    def test_valor_invalido_nombra_los_validos(self):
+        with mock.patch.dict(os.environ, {"INVENTARIO_BACKEND": "postgres"}):
+            with self.assertRaises(RuntimeError) as ctx:
+                config.backend()
+        mensaje = str(ctx.exception)
+        self.assertIn("sqlite", mensaje)
+        self.assertIn("supabase", mensaje)
+        self.assertIn("INVENTARIO_BACKEND", mensaje)
+
+
+class SupabaseConfigTest(unittest.TestCase):
+    def test_devuelve_valores_definidos(self):
+        entorno = {"SUPABASE_URL": "https://ejemplo.invalido", "SUPABASE_KEY": "clave-de-test"}
+        with mock.patch.dict(os.environ, entorno):
+            self.assertEqual(config.supabase_url(), "https://ejemplo.invalido")
+            self.assertEqual(config.supabase_key(), "clave-de-test")
+
+    def test_none_si_faltan_o_vacias(self):
+        with mock.patch.dict(os.environ, clear=True):
+            self.assertIsNone(config.supabase_url())
+            self.assertIsNone(config.supabase_key())
+        for valor in ("", "   "):
+            with self.subTest(valor=valor):
+                with mock.patch.dict(os.environ, {"SUPABASE_URL": valor, "SUPABASE_KEY": valor}):
+                    self.assertIsNone(config.supabase_url())
+                    self.assertIsNone(config.supabase_key())

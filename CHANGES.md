@@ -40,10 +40,11 @@ C-01 paso-1-base-cli
                           └── C-06i paso-5i-modificar-ordenes-checkeo
                           └── C-06j paso-5j-impresion-ordenes
                                └── C-07 paso-6-migracion-supabase
-                                    └── C-08 paso-7-despliegue-vercel
+                                    └── C-07b paso-6b-migracion-datos-supabase
+                                         └── C-08 paso-7-despliegue-vercel
 ```
 
-> Los sub-changes de C-06 (C-06b..C-06j) van en la misma columna pero se ejecutan **en secuencia**: cada uno depende del anterior (ver "Dependencias" de cada change). C-07 depende de C-06j.
+> Los sub-changes de C-06 (C-06b..C-06j) van en la misma columna pero se ejecutan **en secuencia**: cada uno depende del anterior (ver "Dependencias" de cada change). C-07 depende de C-06j; C-07b depende de C-07; C-08 depende de C-07b.
 
 ### Paralelismo por fase
 
@@ -55,14 +56,15 @@ GATE 0: (inicio)
 GATE 1..7: cada change archivado desbloquea únicamente el siguiente (sin fork).
 ```
 
-### Camino crítico (18 changes — mínimo irreducible)
+### Camino crítico (19 changes — mínimo irreducible)
 
-C-01 → C-02 → C-03 → C-04 → C-05 → C-06 → C-06b → C-06c → C-06d → C-06e → C-06f → C-06g → C-06h → C-06h2 → C-06i → C-06j → C-07 → C-08
+C-01 → C-02 → C-03 → C-04 → C-05 → C-06 → C-06b → C-06c → C-06d → C-06e → C-06f → C-06g → C-06h → C-06h2 → C-06i → C-06j → C-07 → C-07b → C-08
 
 > C-06b (`paso-5b-fixes-menores`) es un change intermedio agregado el 2026-11-20 a pedido del usuario, entre C-06 y C-07.
 > C-06c..C-06f son changes intermedios agregados el 2026-11-24 a pedido del usuario, antes de C-07, ordenados de más simple a más complejo: los dos primeros no tocan el esquema; los dos últimos agregan tablas/columnas con migración.
 > C-06g..C-06j son changes intermedios agregados el 2026-11-26 a pedido del usuario, antes de C-07, ordenados de más simple a más complejo **respetando dependencias**: C-06j (impresión) es el más chico en código pero va último porque el formato impreso necesita los campos que agregan C-06h (precios, cliente, embarcación, fechas) y C-06i (checkeo final); hacerlo antes obligaría a rehacerlo.
 > C-06h2 (`paso-5h2-filtro-categoria-stock`) se agregó el 2026-11-27 a pedido del usuario, después de C-06h (decisión explícita: primero los precios). Solo frontend.
+> C-07b (`paso-6b-migracion-datos-supabase`) se separó de C-07 el 2026-11-30 a pedido del usuario (Q1 del propose de C-07): C-07 entrega el backend Supabase (esquema, RPC, repositorios, selector, seed) y C-07b la migración única de los datos reales de `dev-local.db` a la base Supabase de producción.
 
 ### Plan óptimo con 3 agentes
 
@@ -85,6 +87,7 @@ C-01 → C-02 → C-03 → C-04 → C-05 → C-06 → C-06b → C-06c → C-06d 
 | 6i | C-06i (mockups + apply) | — | — |
 | 6j | C-06j (mockups + apply) | — | — |
 | 7 | C-07 | — | — |
+| 7b | C-07b | — | — |
 | 8 | C-08 | — | — |
 
 ---
@@ -397,9 +400,11 @@ C-01 → C-02 → C-03 → C-04 → C-05 → C-06 → C-06b → C-06c → C-06d 
 ## FASE 3 — Supabase
 
 ### [C-07] `paso-6-migracion-supabase`
-- **Estado**: `[ ]` pendiente
+> Dividido el 2026-11-30: este change es el backend Supabase; la migración de los datos reales va en C-07b.
+- **Estado**: `[x]` archivado (2026-11-30)
+- **Verify (2026-11-30)**: suite verde (1673 OK, 0 skips, contratos Supabase contra el proyecto de prueba); `openspec validate --strict` OK; S1-S4, S7, S9 OK. Pendientes menores: (1) falta un test explícito de que el backend `supabase` nunca crea un archivo SQLite; (2) ResourceWarning por sockets SSL sin cerrar en los tests de Supabase
 - **Scope**:
-  - `schema.sql` Supabase: 5 tablas + funciones RPC Postgres para las operaciones atómicas: ingreso y egreso con movimiento, crear orden, listar (solo si hace falta), borrar orden por número con reintegro y baja de producto
+  - `schema.sql` Supabase (aplicado a mano en el SQL Editor): las 13 tablas vigentes + funciones RPC Postgres para las operaciones atómicas: ingreso y egreso con movimiento, crear orden, listar (solo si hace falta), borrar orden por número con reintegro y baja de producto
   - Paridad con el comportamiento SQLite de C-01..C-05: normalización, mensajes, `created_at` en `-03:00` e ids identity que nunca se reutilizan
   - Script de seed del admin (contraseña desde entorno, PBKDF2)
   - Repositorios `supabase` (cliente Python síncrono) que reemplazan la implementación SQLite sin tocar los services
@@ -412,15 +417,37 @@ C-01 → C-02 → C-03 → C-04 → C-05 → C-06 → C-06b → C-06c → C-06d 
   - Paridad con C-06e (categorías): tabla `categorias` (`clave` única con CHECK, índice único sobre `lower(nombre)`) + `productos.categoria_id` nullable FK; seed `motor`/`aceite`/`filtro` solo con catálogo vacío; RPC de alta y modificación de productos con `p_categoria` (clave); RPC `productos_en_ordenes` devuelve `categoria`; crear (`POST`) y renombrar (`PATCH`) categorías como operaciones directas de una fila (23505 → 409), sin RPC
   - Paridad con C-06g (servicios generales, D10 de su design): tablas `servicios_generales` (`clave` con CHECK, índice único sobre `lower(nombre)`, nombre 1-60), `servicio_chequeos` (`servicio_id` on delete cascade, `posicion`, `nombre`, PK `(servicio_id, posicion)` + índice único `(servicio_id, lower(nombre))`), `orden_servicio` (`orden_id bigint` PK references `ordenes(id)` on delete cascade, `nombre` snapshot) y `orden_servicio_chequeos` (`orden_id` references `orden_servicio(orden_id)` on delete cascade, `posicion`, `nombre`, PK `(orden_id, posicion)` + índice único `(orden_id, lower(nombre))`); seed de `servicio-20-hs` con sus tres chequeos solo al crear las tablas; RPC `crear_orden` con `p_servicio jsonb` (`{nombre, chequeos}` o `null`, ya validado) en la misma transacción que el descuento de stock; alta y modificación de servicio (catálogo y chequeos) por RPC transaccional `guardar_servicio_general` (o equivalente); borrar servicio es una fila (cascade); `23505` → 409; RLS como `ordenes`
   - Paridad con C-06h..C-06j: precios y datos nuevos de la orden, modificación atómica de órdenes con ajuste de stock (RPC) y checkeo final
+  - Seguridad de la base: RLS sin políticas en todas las tablas, privilegios revocados a `anon`/`authenticated`/`PUBLIC`, `EXECUTE` solo para `service_role`, funciones `security invoker` (decisiones S1-S9 del design, pendientes de aprobación)
+  - Tests de contrato contra un segundo proyecto Supabase de prueba en la nube (`SUPABASE_TEST_URL`/`SUPABASE_TEST_KEY`)
+  - Fuera de alcance: la migración de datos (C-07b)
 - **Test runner**: `unittest` + `TestClient` (Strict TDD)
 - **Dependencias**: `C-06j`
-- **Governance**: CRITICO (`service_role` key, migración de datos)
+- **Governance**: CRITICO (clave secreta / `service_role`, RLS y privilegios)
 - **Leer antes**:
   - `knowledge-base/08_arquitectura_propuesta.md`
   - `knowledge-base/04_modelo_de_datos.md` (paridad SQLite/Postgres)
   - `knowledge-base/05_reglas_de_negocio.md` §RN-SE
   - `knowledge-base/09_decisiones_y_supuestos.md`
   - `knowledge-base/10_preguntas_abiertas.md`
+
+### [C-07b] `paso-6b-migracion-datos-supabase`
+- **Estado**: `[ ]` pendiente
+- **Scope**:
+  - Herramienta de operador de un solo uso `python -m inventario.herramientas.migrar_a_supabase --origen <ruta>` (origen obligatorio, sin default; la base real es `dev-local.db`, sin los backups `.bak-*`)
+  - Origen abierto en solo lectura y con verificación de esquema vigente; validación previa contra las restricciones de Postgres (unicidad `lower()` vs `NOCASE`, `created_at` legado en UTC → `-03:00`, fechas no interpretables, NUL, FK)
+  - `--simular` (conteos por tabla, tamaño del payload) sin escribir; aborta si el payload supera el tope; se niega si el destino tiene datos (sin opción de reemplazo: se recrea el proyecto)
+  - `supabase/importacion.sql`: RPC temporal `importar_datos` (una transacción, ids conservados con `overriding system value`, secuencias ajustadas) y `resumen_datos`; `importar_datos` se borra después de migrar
+  - Verificación posterior (filas por tabla, stock total, sumas de cantidades, max id); salida sin secretos ni hashes
+  - Clave secreta exclusiva para la migración, revocada al terminar
+  - Ejecución real MANUAL por el usuario, tras apply + verify y con aprobación explícita; los agentes nunca conectan a producción
+- **Test runner**: `unittest` (Strict TDD; lectura/validación con SQLite `:memory:`, importación contra el proyecto Supabase de prueba)
+- **Dependencias**: `C-07`
+- **Governance**: CRITICO (datos reales, hashes de contraseña, clave secreta)
+- **Leer antes**:
+  - `openspec/changes/paso-6-migracion-supabase/design.md` (o su archivo en `archive/`): D1, D2, D7, D9
+  - `knowledge-base/04_modelo_de_datos.md` (paridad SQLite/Postgres)
+  - `knowledge-base/05_reglas_de_negocio.md` §RN-SE
+  - `knowledge-base/09_decisiones_y_supuestos.md` (DD-05, DD-07, DD-12)
 
 ---
 
@@ -435,7 +462,7 @@ C-01 → C-02 → C-03 → C-04 → C-05 → C-06 → C-06b → C-06c → C-06d 
   - README con guía: Supabase, `schema.sql`, seed admin, GitHub, Vercel, variables de entorno, verificación (US-011)
   - Tests `unittest`: smoke del entrypoint, ausencia de secretos hardcodeados, presencia de variables en `.env.example`
 - **Test runner**: `unittest` + `TestClient` (Strict TDD)
-- **Dependencias**: `C-07`
+- **Dependencias**: `C-07b`
 - **Governance**: ALTO (configuración de despliegue y secretos)
 - **Leer antes**:
   - `knowledge-base/11_plan_de_pasos_y_despliegue.md`
@@ -465,6 +492,7 @@ C-01 → C-02 → C-03 → C-04 → C-05 → C-06 → C-06b → C-06c → C-06d 
 | C-06i | paso-5i-modificar-ordenes-checkeo | 2 | C-06h2 | ALTO |
 | C-06j | paso-5j-impresion-ordenes | 2 | C-06i | BAJO/MEDIO |
 | C-07 | paso-6-migracion-supabase | 3 | C-06j | CRITICO |
-| C-08 | paso-7-despliegue-vercel (antes paso-6-despliegue-vercel) | 4 | C-07 | ALTO |
+| C-07b | paso-6b-migracion-datos-supabase | 3 | C-07 | CRITICO |
+| C-08 | paso-7-despliegue-vercel (antes paso-6-despliegue-vercel) | 4 | C-07b | ALTO |
 
 Primer change recomendado: `C-01` (`paso-1-base-cli`).

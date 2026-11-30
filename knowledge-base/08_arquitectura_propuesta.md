@@ -51,7 +51,7 @@ La estructura es orientativa; el change de cada paso fija los nombres exactos. S
 - **Sesión web**: cookie de sesión firmada con Starlette `SessionMiddleware` (requiere `itsdangerous`; `SECRET_KEY`), HttpOnly, SameSite=Lax, `https_only` en producción. Se eligió sobre JWT por simplicidad (DD-04).
 - **Autorización**: un único nivel (usuario autenticado); dependencia `Depends(get_current_user)` (401 sin sesión) en todas las rutas `/api` salvo login.
 - **Validación de input**: doble capa (frontend UX + backend autoridad: Pydantic en HTTP + services); consultas parametrizadas; escape de salida en el DOM (evitar `innerHTML` con datos de usuario).
-- **Secrets management**: `os.environ`; `.env` local con `python-dotenv` (gitignored); variables de entorno de Vercel en producción. `SUPABASE_KEY` es la clave `service_role`, usada solo en el backend; sin RLS porque el navegador nunca accede a Supabase (DD-05).
+- **Secrets management**: `os.environ`; `.env` local con `python-dotenv` (gitignored); variables de entorno de Vercel en producción. `SUPABASE_KEY` es la clave `service_role`, usada solo en el backend; RLS habilitado sin políticas y privilegios revocados a `anon`/`authenticated`/`PUBLIC` como defensa extra (DD-05, implementado en C-07).
 - **Atomicidad**: funciones PL/pgSQL (`crear_orden`, `borrar_orden`, `ingresar_stock`, `egresar_stock`) llamadas vía RPC, definidas en `schema.sql`.
 
 ## Variables de entorno
@@ -64,5 +64,7 @@ La estructura es orientativa; el change de cada paso fija los nombres exactos. S
 | `SESSION_HTTPS_ONLY` | Si la cookie de sesión exige HTTPS (`true` en producción/Vercel, `false` en local) | `false` | N |
 | `ADMIN_DEFAULT_PASSWORD` | Contraseña inicial del `admin` para el seed | definir localmente | Y |
 | `INVENTARIO_DB_PATH` | Ruta del archivo SQLite (opcional, pasos 1-4b) | `./inventario.db` | N |
+| `INVENTARIO_BACKEND` | Backend de datos: `sqlite` (por defecto) o `supabase` (C-07) | `sqlite` | N |
+| `SUPABASE_TEST_URL` / `SUPABASE_TEST_KEY` | Proyecto Supabase de prueba para los tests de contrato (C-07) | — | Y (`SUPABASE_TEST_KEY`) |
 
 `.env.example` contiene solo los nombres, nunca valores reales.

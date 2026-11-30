@@ -4,7 +4,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import FileResponse, RedirectResponse
 
-from inventario.api.dependencies import get_conexion, usuario_de_sesion
+from inventario.api.dependencies import get_repositorios, usuario_de_sesion
 
 STATIC_DIR = Path(__file__).resolve().parents[3] / "static"
 
@@ -29,28 +29,28 @@ def _redirigir(destino):
 
 
 @router.get("/")
-def login(request: Request, conn=Depends(get_conexion)):
-    if usuario_de_sesion(request, conn) is not None:
+def login(request: Request, repos=Depends(get_repositorios)):
+    if usuario_de_sesion(request, repos.usuarios) is not None:
         return _redirigir("/inventario")
     return _html("login.html")
 
 
 @router.get("/inventario")
-def inventario(request: Request, conn=Depends(get_conexion)):
-    if usuario_de_sesion(request, conn) is None:
+def inventario(request: Request, repos=Depends(get_repositorios)):
+    if usuario_de_sesion(request, repos.usuarios) is None:
         return _redirigir("/")
     return _html("index.html")
 
 
 @router.get("/ordenes")
-def ordenes(request: Request, conn=Depends(get_conexion)):
-    if usuario_de_sesion(request, conn) is None:
+def ordenes(request: Request, repos=Depends(get_repositorios)):
+    if usuario_de_sesion(request, repos.usuarios) is None:
         return _redirigir("/")
     return _html("ordenes.html")
 
 
 @router.get("/reportes")
-def reportes(request: Request, conn=Depends(get_conexion)):
-    if usuario_de_sesion(request, conn) is None:
+def reportes(request: Request, repos=Depends(get_repositorios)):
+    if usuario_de_sesion(request, repos.usuarios) is None:
         return _redirigir("/")
     return _html("reportes.html")

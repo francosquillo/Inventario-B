@@ -36,7 +36,8 @@ Nota de diseño visual: el Paso 5 incluye UI nueva, por lo que aplica la políti
 
 | Paso | Contenido | Historias |
 |------|-----------|-----------|
-| 6 | `schema.sql` (5 tablas + funciones RPC para ingreso/egreso, crear orden, borrar orden por número con reintegro y baja de producto), paridad con el comportamiento SQLite (normalización, mensajes, `created_at` -03:00, ids identity nunca reutilizados), script de seed del admin, repositorios Supabase que reemplazan a SQLite sin tocar los services, tests de contrato compartidos, `supabase` en `requirements.txt` y selector `INVENTARIO_BACKEND=sqlite\|supabase` (por defecto `sqlite`) | Persistencia de US-001 a US-009 en Postgres |
+| 6 (C-07, archivado 2026-11-30) | Backend Supabase: `schema.sql` (13 tablas + funciones RPC para las operaciones atómicas), RLS sin políticas y privilegios revocados, paridad con SQLite (normalización, mensajes, `created_at` -03:00, ids identity nunca reutilizados), script de seed del admin, repositorios Supabase que reemplazan a SQLite sin tocar los services, tests de contrato compartidos, `supabase` en `requirements.txt` y selector `INVENTARIO_BACKEND=sqlite\|supabase` (por defecto `sqlite`) | Persistencia de US-001 a US-009 en Postgres |
+| 6b (C-07b, pendiente) | Migración única de los datos reales de `dev-local.db` a la base Supabase de producción | Persistencia de datos existentes |
 
 ## Fase 4 — Despliegue en Vercel
 

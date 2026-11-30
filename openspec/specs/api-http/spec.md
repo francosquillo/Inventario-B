@@ -6,7 +6,7 @@ Expone el sistema como API HTTP JSON para el frontend (Paso 5) y para la verific
 ## Requirements
 
 ### Requirement: Arranque inicializa la base antes de atender requests
-Al iniciar, la aplicación SHALL crear el esquema y sembrar el `admin` (según `inicializacion-base-datos`) antes de atender el primer request.
+Al iniciar con backend `sqlite`, la aplicación SHALL crear el esquema y sembrar el `admin` (según `inicializacion-base-datos`) antes de atender el primer request. Con backend `supabase`, la aplicación SHALL verificar antes del primer request que la base responde y tiene el esquema esperado, sin crear tablas ni usuarios; si la verificación falla SHALL impedir el arranque con un mensaje sin secretos.
 
 #### Scenario: Primer arranque sobre base nueva
 - **GIVEN** una ruta de base que todavía no existe
@@ -18,6 +18,16 @@ Al iniciar, la aplicación SHALL crear el esquema y sembrar el `admin` (según `
 - **GIVEN** una base ya inicializada con el `admin` y productos cargados
 - **WHEN** la aplicación arranca de nuevo
 - **THEN** arranca sin error y los datos existentes no cambian
+
+#### Scenario: Arranque con backend Supabase
+- **GIVEN** `INVENTARIO_BACKEND=supabase` y una base Supabase con el esquema aplicado
+- **WHEN** la aplicación arranca
+- **THEN** atiende requests sin crear tablas ni usuarios y sin generar contraseñas
+
+#### Scenario: Supabase sin esquema
+- **GIVEN** `INVENTARIO_BACKEND=supabase` y una base Supabase sin el esquema aplicado
+- **WHEN** la aplicación arranca
+- **THEN** no arranca y el error indica que falta aplicar el esquema, sin mostrar la clave
 
 ### Requirement: Contraseña generada del admin en el log del servidor
 Si la inicialización genera la contraseña del `admin` (variable `ADMIN_DEFAULT_PASSWORD` ausente o vacía), la aplicación SHALL escribirla una única vez en el log del servidor junto con la advertencia de anotarla, y nunca SHALL devolverla en una respuesta HTTP ni escribirla en archivos.
