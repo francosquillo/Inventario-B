@@ -21,15 +21,22 @@
     return String(texto).replace(/[^A-Za-z0-9_-]+/g, "-").replace(/-{2,}/g, "-").replace(/^-+|-+$/g, "");
   }
 
-  // Llena el encabezado de la hoja (#print-head: titulo y una linea, solo con textContent).
+  // Llena el encabezado comun de la hoja (#print-head): linea "Inventario", titulo y una linea a la derecha
+  // (cantidad y fecha, o "Orden N°: ..."). Solo con createElement/textContent.
   function llenarEncabezado(titulo, linea) {
     var cab = document.getElementById("print-head");
     if (!cab) return;
     cab.textContent = "";
+    var marca = document.createElement("p");
+    marca.className = "ph-brand";
+    marca.textContent = "Inventario";
     var h = document.createElement("h1");
+    h.className = "ph-title";
     h.textContent = titulo;
     var p = document.createElement("p");
+    p.className = "ph-meta";
     p.textContent = linea;
+    cab.appendChild(marca);
     cab.appendChild(h);
     cab.appendChild(p);
   }

@@ -12,6 +12,9 @@ def leer(*partes):
     return STATIC.joinpath(*partes).read_text(encoding="utf-8")
 
 
+from tests.test_frontend_impresion import bloques_print  # noqa: E402
+
+
 class OrdenesPantallaTest(unittest.TestCase):
     def setUp(self):
         self.js = leer("js", "ordenes.js")
@@ -20,16 +23,14 @@ class OrdenesPantallaTest(unittest.TestCase):
     def test_carga_precios_js_antes_de_ordenes_js(self):
         self.assertLess(self.html.index("/static/js/precios.js"), self.html.index("/static/js/ordenes.js"))
 
-    def test_la_fecha_sigue_en_la_cabecera_y_el_encabezado_impreso_no_cambia(self):
+    def test_la_fecha_sigue_en_la_cabecera_de_pantalla(self):
+        # C-06j: el encabezado impreso pasa a "ORDEN DE SERVICIO" / "Orden N°: ..." (impresion-ordenes).
         self.assertRegex(self.js, r'"num text-sm text-muted" \}, o\.fecha\)')
-        self.assertRegex(self.js, r'linea:\s*"Fecha: " \+ o\.fecha \+ " · " \+ n')
-        self.assertRegex(self.js, r'titulo:\s*"Orden " \+ o\.numero')
 
     def test_fila_de_datos_solo_si_hay_alguno_con_ingreso_y_egreso(self):
         self.assertIn('"ord-datos"', self.js)
         for etiqueta in ("Cliente:", "Cel.:", "Casco:", "Motor:", "Trailer:", "Ingreso:", "Egreso:"):
             self.assertIn(etiqueta, self.js)
-        self.assertIn("Celular:", self.js)  # etiqueta impresa
         for campo in ("cliente", "celular", "casco", "motor", "trailer", "fecha_ingreso", "fecha_egreso"):
             self.assertRegex(self.js, rf"o\.{campo}\b")
         self.assertRegex(self.js, r"datos\.length\s*===\s*0")
@@ -69,11 +70,10 @@ class OrdenesCssTest(unittest.TestCase):
             self.assertIn(clase, self.css)
         self.assertRegex(self.css, r"\.ord-datos dt\s*\{[^}]*var\(--color-")
 
-    def test_impresion_datos_en_dos_columnas_servicio_y_resumen_al_final(self):
-        bloque = self.impresion
-        self.assertRegex(bloque, r"\.ord-datos\s*\{[^}]*grid-template-columns\s*:\s*repeat\(2")
-        self.assertRegex(bloque, r"\.ord-foot\s*\{[^}]*order\s*:\s*3")
-        self.assertIn(".sep", bloque)
+    def test_la_impresion_de_la_tarjeta_ya_no_esta_en_app_css(self):
+        # C-06j (impresion-ordenes, D2): la hoja impresa de la orden la arma HojaOrden con print.css
+        # (la guarda completa esta en tests/test_frontend_impresion.py, RetiroDeLaHojaAnteriorTest).
+        self.assertNotRegex(bloques_print(self.css), r"\.ord-datos|\.ord-foot|\.chips")
 
     def test_tokens_y_ui_css_intactos(self):
         for nombre in ("tokens.css", "ui.css"):

@@ -161,12 +161,12 @@ Usuario → Adaptador → OrdenService → OrdenRepo.crear_con_descuento()
 **Actor**: Usuario autenticado.
 
 **Pasos**:
-1. `static/js/exportar.js` arma el documento de impresión con el contenido visible: inventario (filas visibles, "Inventario" + "N productos · YYYY-MM-DD") u orden individual ("Orden OT-XXXX" + "Fecha: YYYY-MM-DD · N componentes").
+1. `static/js/exportar.js` arma el documento de impresión con el contenido visible: inventario (filas visibles, "Inventario" + "N productos · YYYY-MM-DD") u orden individual, impresa como hoja "ORDEN DE SERVICIO" (C-06j, US-021).
 2. Se abre el diálogo de impresión del navegador; el usuario elige "Guardar como PDF". No se genera PDF en el servidor.
-3. Estilos de impresión: página clara, controles y columna de acciones ocultos, stock 0 como "0 (sin stock)", encabezados de tabla repetidos por página.
+3. Estilo de impresión común (`static/css/print.css`, compartido por inventario, reporte y hoja de orden): A4, fondo blanco y texto negro, controles y columna de acciones ocultos, stock 0 como "0 (sin stock)", encabezados de tabla repetidos por página. Importes y fechas impresos con `static/js/formato.js` ("$ 73.800,0", "20-nov-26").
 
 **Casos especiales**:
-- Orden con servicio general (C-06g): el PDF muestra primero el bloque "Servicio general" (nombre y chequeos uno por línea), antes de la tabla de componentes; sin servicio no se muestra.
+- Orden (C-06j): la hoja "ORDEN DE SERVICIO" tiene la cabecera "Inventario", los datos de cliente, embarcación y fechas, la tabla N° · Descripción · SI/NO · Servicio · Cant. · Insumo · Código con las secciones SERVICIO (con sus chequeos y un único precio, si hay), INSUMOS, SERVICIOS ADICIONALES (si hay) y CHEQUEO FINAL (seis ítems, "SI" o "NO"), subtotales, total y leyendas fijas. Reemplaza el PDF anterior de C-06c a C-06i.
 - No existe exportación de la lista completa de órdenes (solo por orden); el reporte de C-06d (Flujo 5d) reutiliza `exportar.js`.
 
 ## Flujo 5d: Reporte de productos usados en órdenes por fechas (C-06d)
@@ -192,7 +192,7 @@ Usuario → Adaptador → OrdenService → OrdenRepo.crear_con_descuento()
 **Filtrar el inventario por categoría**:
 1. La página carga `GET /api/inventario` y `GET /api/categorias` en paralelo (si el catálogo falla, se muestra la clave cruda y el filtro queda solo con "Todas").
 2. El `<select>` de categoría (Todas / categorías / "Sin categoría") se combina con el buscador (AND), en el navegador. Conteo "V de N productos"; sin coincidencias, mensaje según el caso y "Limpiar filtros". El filtro y el texto se conservan al recargar la lista.
-3. "Exportar PDF" imprime lo visible con la columna Categoría; con categoría elegida, el encabezado la incluye.
+3. "Exportar PDF" imprime lo visible agrupado por categoría (orden alfabético, "Sin categoría" al final; C-06j); con categoría elegida, el encabezado la incluye.
 
 **Asignar categoría**:
 - "Nuevo ingreso": selector opcional (por defecto "Sin categoría"); si el código está dado de baja, la reactivación reemplaza nombre, stock y categoría.
@@ -209,7 +209,7 @@ Usuario → Adaptador → OrdenService → OrdenRepo.crear_con_descuento()
 ## Flujo 5f: Procesos de órdenes (C-06f)
 **Actor**: Usuario autenticado.
 
-**Ver los procesos**: `/ordenes` muestra bajo la cabecera de cada orden una fila "Procesos:" con los nombres registrados (como texto); si la orden no tiene, no hay fila. "Exportar PDF" de una orden agrega, debajo de la tabla de componentes, "Procesos realizados" con un proceso por línea (omitido si no tiene).
+**Ver los procesos**: `/ordenes` muestra bajo la cabecera de cada orden una fila "Procesos:" con los nombres registrados (como texto); si la orden no tiene, no hay fila. La hoja impresa de la orden (C-06j) muestra los procesos en la sección "SERVICIOS ADICIONALES" con su precio (sección omitida si no tiene).
 
 **Administrar el catálogo (solo API, desde `/docs`)**: `GET /api/procesos` lista; `POST /api/procesos {nombre, clave?}` → 201; `PATCH /api/procesos/{clave} {nombre}` → 200; `DELETE /api/procesos/{clave}` → 200 (aunque haya órdenes que lo usaron: conservan su nombre). `DELETE /api/categorias/{clave}` → 200 si ningún producto la usa. La web ve los cambios al recargar.
 
@@ -223,7 +223,7 @@ Usuario → Adaptador → OrdenService → OrdenRepo.crear_con_descuento()
 
 **Asignar**: al crear la orden, el bloque "Servicio general" (ver Flujo 4) envía `servicio` con la clave elegida o `null`. El snapshot guarda el nombre y todos los chequeos del servicio en ese momento.
 
-**Ver**: `/ordenes` muestra bajo la cabecera de cada orden con servicio una fila "Servicio general:" con el nombre y sus chequeos como chips; sin servicio, no hay fila. El PDF de la orden (Flujo 5c) lo muestra primero, antes de los componentes.
+**Ver**: `/ordenes` muestra bajo la cabecera de cada orden con servicio una fila "Servicio general:" con el nombre y sus chequeos como chips; sin servicio, no hay fila. La hoja impresa (Flujo 5c) lo muestra como "SERVICIO: <nombre>" con sus chequeos numerados y un único precio, antes de "INSUMOS".
 
 **Administrar el catálogo (web)**: el botón "Servicios generales" junto al título de `/ordenes` abre un modal con tres vistas: lista (cada servicio con "Editar" / "Eliminar" y "Nuevo servicio"), formulario (nombre de hasta 60; chequeos en líneas numeradas, de 1 a 30, cada uno de 1 a 60 caracteres, sin repetir; "Agregar chequeo" / "Quitar"; se guardan en el orden de las líneas) y confirmación de borrado. Tras guardar o eliminar, el modal muestra un mensaje de éxito. La lista de órdenes no se recarga: los snapshots no cambian.
 
@@ -241,7 +241,7 @@ Usuario → Adaptador → OrdenService → OrdenRepo.crear_con_descuento()
 
 **Alta**: en "Nueva orden", el bloque "Cliente y embarcación" (Flujo 4) envía los datos opcionales, y cada línea de ítems, cada servicio adicional y el servicio general envían su precio (vacío = sin precio). Mientras se tipea, "Subtotal servicios", "Subtotal ítems" y "Total" se recalculan en el navegador con las mismas reglas que la API; el total que queda guardado es el que devuelve el backend. La "Fecha" de la orden sigue junto al número, como antes.
 
-**Ver**: `/ordenes` muestra, en cada orden, los datos del cliente y la embarcación (ingreso y egreso en su fila), los precios por línea (ítems, servicio general y "Servicios adicionales") y el resumen de subtotales y total, todos desde la API. El PDF (Flujo 5c) imprime lo mismo con la columna "Importe".
+**Ver**: `/ordenes` muestra, en cada orden, los datos del cliente y la embarcación (ingreso y egreso en su fila), los precios por línea (ítems, servicio general y "Servicios adicionales") y el resumen de subtotales y total, todos desde la API. La hoja impresa (Flujo 5c) imprime los precios en la columna Servicio (servicio general, servicios adicionales y chequeo final) y en la columna Insumo (ítems), con subtotales y total.
 
 **Casos de error**: los de Flujo 4 para datos y precios (RN-OR-22 a RN-OR-26). Una orden creada antes de C-06h aparece sin datos ni precios (`NULL`, subtotales en 0).
 

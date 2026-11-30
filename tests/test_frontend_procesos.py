@@ -70,15 +70,11 @@ class OrdenesChipsTest(unittest.TestCase):
             self.assertIn(clase, self.css)
         self.assertRegex(self.css, r"\.chip\s*\{[^}]*var\(--color-")
 
-    def test_css_de_impresion_del_bloque_de_procesos(self):
-        impresion = self.css[self.css.rindex("@media print"):]
-        self.assertIn(".chips", impresion)
-        self.assertRegex(impresion, r"\.chips\s*\{[^}]*order\s*:")
-        self.assertIn(".lbl-print", impresion)
-
-    def test_exportar_no_cambia_titulo_ni_linea(self):
+    def test_servicios_adicionales_impresos_por_la_hoja_de_la_orden(self):
+        # C-06j (impresion-ordenes: "Servicios adicionales en la hoja") reemplaza el bloque impreso de chips.
         self.assertIn("Exportar.imprimir(", self.js)
-        self.assertRegex(self.js, r"titulo:\s*\"Orden \" \+")
+        self.assertIn('"SERVICIOS ADICIONALES"', leer("js", "hoja-orden.js"))
+        self.assertNotIn(".lbl-print", self.css)
 
 
 if __name__ == "__main__":

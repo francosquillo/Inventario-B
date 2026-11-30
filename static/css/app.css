@@ -116,43 +116,12 @@
 .sum-list { margin:.25rem 0 0; padding-left:1.125rem; list-style:disc; }
 .sum-list li { margin-top:.125rem; }
 
-/* ---------- C. Exportar a PDF (paso-5c-buscador-pdf): hoja de impresion ---------- */
+/* ---------- C. Exportar a PDF (paso-5c-buscador-pdf): lo solo-papel ---------- */
 
 /* En pantalla, lo que es solo de papel no se ve. */
 .print-only { display:none; }
 
-@media print {
-  :root { color-scheme: light;
-    --color-bg:#fff; --color-surface:#fff; --color-surface-2:#fff; --color-border:#ccc; --color-border-strong:#999;
-    --color-text:#111; --color-text-muted:#444; --color-warning-fg:#111; --color-warning-subtle:transparent; }
-  @page { margin: 15mm; }
-  html, body { background:#fff !important; color:#111 !important; overflow:visible; font-size:11pt; }
-
-  /* Encabezado de la hoja: solo mientras se exporta (data-exportando lo pone exportar.js) */
-  body[data-exportando] #print-head { display:block; padding-bottom:.5rem; margin-bottom:.75rem; border-bottom:2px solid #111; break-after:avoid; }
-  #print-head h1 { font-size:18pt; font-weight:700; margin:0; color:#111; }
-  #print-head p { margin:.25rem 0 0; font-size:10pt; color:#444; }
-  span.print-only { display:inline; }
-
-  /* Fuera del papel: cabecera, navegacion, controles, avisos, modales y acciones por fila */
-  .no-print, .btn, .overlay, input, select, .icon-btn, .tbl-inv th:last-child, .tbl-inv td:last-child { display:none !important; }
-  main { max-width:none; padding:0; margin:0; }
-  main section { border:0 !important; background:transparent !important; }
-
-  /* Tablas: sin scroll, encabezado repetido en cada pagina y filas sin partir */
-  [role="region"], .overflow-x-auto { overflow:visible !important; }
-  .tbl { font-size:10.5pt; }
-  .tbl thead { display:table-header-group; }
-  .tbl th { background:#fff; color:#444; border-bottom:1.5px solid #111; }
-  .tbl td { border-bottom:1px solid #ccc; color:#111; }
-  .tbl tr { break-inside: avoid; }
-  .badge { background:transparent !important; color:#111 !important; padding:0; font-size:inherit; font-weight:700; }
-
-  /* Una sola orden: las demas y su propio encabezado de pantalla no salen */
-  body[data-exportando="orden"] .ord:not([data-exportar]) { display:none !important; }
-  body[data-exportando="orden"] .ord-head { display:none !important; }
-  .ord + .ord { border-top:0; }
-}
+/* Las reglas de impresion (hoja A4, encabezado, tablas) viven en print.css desde C-06j. */
 
 /* ---------- D. Categorías de producto (paso-5e-categorias-productos; aprobado en los mockups) ---------- */
 
@@ -220,57 +189,6 @@
 .chips ul { display:flex; flex-wrap:wrap; gap:.375rem; list-style:none; margin:0; padding:0; }
 .chip { display:inline-block; padding:.125rem .5rem; border-radius:var(--radius-md); background:var(--color-surface-2); border:1px solid var(--color-border); font-size:var(--text-sm); }
 .chips .lbl { font-size:var(--text-sm); color:var(--color-text-muted); font-weight:var(--weight-medium); }
-.chips .lbl-print { display:none; }
-
-/* Impresión de una orden: el bloque pasa debajo de la tabla como "Procesos realizados" (uno por línea) */
-@media print {
-  .ord { display:flex; flex-direction:column; }
-  .chips { order:2; display:block; padding:0; margin-top:1rem; break-inside:avoid; }
-  .chips .lbl { display:block; font-size:9pt; text-transform:uppercase; letter-spacing:.04em; color:#444; border-bottom:1.5px solid #111; padding-bottom:.25rem; margin-bottom:.25rem; }
-  .chips .lbl-screen { display:none; }
-  .chips .lbl-print { display:inline; }
-  .chips ul { display:block; }
-  .chip { display:block; background:transparent; border:0; border-bottom:1px solid #ccc; border-radius:0; padding:.2rem .5rem; font-size:10.5pt; color:#111; }
-  /* Servicio general (C-06g): va primero, tras el encabezado y antes de la tabla de componentes; luego la
-     tabla y "Procesos realizados" (order:2). Nombre y chequeos, uno por línea. */
-  .chips.chips-srv { order:0; margin-top:0; margin-bottom:1rem; }
-  .chips .srv-nombre { display:block; font-weight:700; font-size:11pt; color:#111; padding:.2rem .5rem; }
-
-  /* C-06h (mockup P1): datos del cliente, precios y resumen */
-  .ord-datos { order:0; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:.125rem 1.5rem; padding:0; margin:0 0 .75rem; font-size:10.5pt; }
-  .ord-datos div { display:flex; gap:.375rem; }
-  .ord-datos dt { color:#444; }
-  .ord-datos dd { font-weight:600; color:#111; }
-  .ord-datos .lbl-screen { display:none; }
-  .ord-datos .lbl-print { display:inline; }
-  .ord-datos .d-cliente { order:1; } .ord-datos .d-celular { order:2; } .ord-datos .d-ingreso { order:3; }
-  .ord-datos .d-egreso { order:4; } .ord-datos .d-casco { order:5; } .ord-datos .d-motor { order:6; }
-  .ord-datos .d-trailer { order:7; }
-  .chips .srv-linea { display:flex; justify-content:space-between; gap:1rem; width:100%; }
-  .chips.chips-srv .srv-nombre { flex:1 1 auto; }
-  .chips .sep { display:none; }
-  .chip { display:flex; justify-content:space-between; gap:1rem; }
-  .chip .precio, .precio, .precio.sin { color:#111; font-family:inherit; font-size:10.5pt; }
-  .precio.sin, .tbl td.text-muted { color:#666 !important; }
-  .ord-foot { order:3; padding:0; margin-top:1rem; break-inside:avoid; }
-  .ord-foot .resumen { width:16rem; max-width:100%; border:0; background:transparent; padding:0; font-size:10.5pt; }
-  .ord-foot .resumen dl { font-size:10.5pt; }
-  .ord-foot .resumen dt, .ord-foot .resumen dd { color:#111; padding-top:.15rem; padding-bottom:.15rem; }
-  .ord-foot .resumen .tot { border-top:1.5px solid #111; margin-top:.25rem; padding-top:.3rem; font-size:12pt; }
-
-  /* C-06i (mockup P1): chequeo final completo del papel. La marca es texto ([✓]/[ ] y Hecho/No se hizo); el gris
-     del no hecho es solo refuerzo, se lee igual en blanco y negro. */
-  .chips-chk { display:none !important; }
-  .chk-print.print-only { display:block; order:2; margin-top:1rem; break-inside:avoid; }
-  .chk-print h4 { display:block; font-size:9pt; text-transform:uppercase; letter-spacing:.04em; color:#444; border-bottom:1.5px solid #111; padding-bottom:.25rem; margin-bottom:.25rem; font-weight:400; }
-  .chk-print ul { list-style:none; margin:0; padding:0; }
-  .chk-print li { display:grid; grid-template-columns:2rem minmax(0,1fr) auto 7.5rem; gap:.5rem; align-items:baseline; padding:.2rem .5rem; border-bottom:1px solid #ccc; font-size:10.5pt; color:#111; }
-  .chk-print .chq-mark { font-family:var(--font-mono); font-weight:700; white-space:pre; }
-  .chk-print .chq-estado { font-size:9.5pt; font-weight:600; }
-  .chk-print li > :last-child { text-align:right; }
-  .chk-print .no-hecho { color:#555; }
-  .chk-print .no-hecho .chq-estado { font-style:italic; font-weight:400; }
-}
 
 /* ---------- F. Servicios generales (paso-5g-servicios-generales; aprobado en los mockups S1, L2, C1, C2) ---------- */
 
@@ -353,7 +271,6 @@
   .ord-datos div { display:flex; gap:.25rem; }
   .ord-datos dt { color:var(--color-text-muted); font-weight:var(--weight-medium); }
   .ord-datos dd { margin:0; }
-  .ord-datos .lbl-print { display:none; }
   .precio { font-family:var(--font-mono); font-size:var(--text-sm); font-variant-numeric:tabular-nums; white-space:nowrap; }
   .precio.sin { color:var(--color-text-muted); }
   .chip .precio { color:var(--color-text-muted); }
@@ -392,4 +309,4 @@
 /* Fila "Chequeo final:" en /ordenes: chips con marca de verificado (solo ítems hechos) */
 .chips-chk .chip::before { content:"✓ "; color:var(--color-success-fg); font-weight:var(--weight-bold); }
 
-/* El chequeo final completo del papel (.chk-print) esta en el bloque de impresion de la seccion E. */
+

@@ -52,6 +52,30 @@
     return (mapa && mapa[clave]) || clave;
   }
 
+  // PDF del inventario (C-06j, D11): agrupa las filas ya filtradas por categoria -> [{titulo, productos}].
+  // Grupos alfabeticos por nombre visible (sin distinguir mayusculas ni acentos), "Sin categoria" al final;
+  // dentro de cada grupo se conserva el orden de entrada. Una clave desconocida se agrupa por su clave cruda.
+  function agruparPorCategoria(productos, mapa) {
+    var grupos = [];
+    var porTitulo = {};
+    productos.forEach(function (p) {
+      var sin = p.categoria == null || p.categoria === "";
+      var titulo = nombreCategoria(sin ? null : p.categoria, mapa);
+      var g = porTitulo[titulo];
+      if (!g) {
+        g = { titulo: titulo, productos: [], sin: sin };
+        porTitulo[titulo] = g;
+        grupos.push(g);
+      }
+      g.productos.push(p);
+    });
+    grupos.sort(function (a, b) {
+      if (a.sin !== b.sin) return a.sin ? 1 : -1;
+      return a.titulo.localeCompare(b.titulo, "es", { sensitivity: "base" });
+    });
+    return grupos.map(function (g) { return { titulo: g.titulo, productos: g.productos }; });
+  }
+
   // Linea del encabezado del PDF del inventario: "[Categoria · ]N productos · AAAA-MM-DD".
   function lineaInventario(n, nombreCat, fecha) {
     var cantidad = n + (n === 1 ? " producto" : " productos");
@@ -78,6 +102,7 @@
     conteo: conteo,
     mensajeSinCoincidencias: mensajeSinCoincidencias,
     nombreCategoria: nombreCategoria,
+    agruparPorCategoria: agruparPorCategoria,
     lineaInventario: lineaInventario,
     productoSigueVisible: productoSigueVisible,
   };

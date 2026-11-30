@@ -224,6 +224,59 @@ class OrdenPorCategoriaTest(unittest.TestCase):
         self.assertEqual(res, [True, False, True, False, False, True])
 
 
+@unittest.skipUnless(NODE, "Node no esta instalado")
+class AgruparPorCategoriaTest(unittest.TestCase):
+    """C-06j (D11): grupos del PDF del inventario."""
+
+    MAPA = {"repuestos": "Repuestos", "aceite": "aceite", "filtros": "Filtros", "angulos": "Ángulos"}
+
+    def agrupar(self, productos, mapa=None):
+        return ejecutar([["agruparPorCategoria", [productos, self.MAPA if mapa is None else mapa]]])[0]
+
+    def test_orden_alfabetico_sin_distinguir_mayusculas_ni_acentos_y_sin_categoria_al_final(self):
+        productos = [
+            {"codigo": "S-1", "nombre": "x", "categoria": None},
+            {"codigo": "R-1", "nombre": "x", "categoria": "repuestos"},
+            {"codigo": "F-1", "nombre": "x", "categoria": "filtros"},
+            {"codigo": "A-1", "nombre": "x", "categoria": "aceite"},
+            {"codigo": "S-2", "nombre": "x", "categoria": None},
+        ]
+        grupos = self.agrupar(productos)
+        self.assertEqual([g["titulo"] for g in grupos], ["aceite", "Filtros", "Repuestos", "Sin categoría"])
+        self.assertEqual([codigos(g["productos"]) for g in grupos], [["A-1"], ["F-1"], ["R-1"], ["S-1", "S-2"]])
+
+    def test_acentos_se_ordenan_como_su_letra_base(self):
+        productos = [
+            {"codigo": "B", "nombre": "x", "categoria": "filtros"},
+            {"codigo": "A", "nombre": "x", "categoria": "angulos"},
+        ]
+        self.assertEqual([g["titulo"] for g in self.agrupar(productos)], ["Ángulos", "Filtros"])
+
+    def test_productos_en_el_orden_de_entrada_dentro_de_cada_grupo(self):
+        productos = [
+            {"codigo": "Z-9", "nombre": "x", "categoria": "filtros"},
+            {"codigo": "A-1", "nombre": "x", "categoria": "aceite"},
+            {"codigo": "B-2", "nombre": "x", "categoria": "filtros"},
+        ]
+        grupos = self.agrupar(productos)
+        self.assertEqual(codigos(grupos[1]["productos"]), ["Z-9", "B-2"])
+
+    def test_clave_desconocida_se_agrupa_por_su_clave_cruda(self):
+        productos = [{"codigo": "X-1", "nombre": "x", "categoria": "frenos"}]
+        self.assertEqual([g["titulo"] for g in self.agrupar(productos)], ["frenos"])
+
+    def test_lista_vacia_y_un_solo_grupo(self):
+        self.assertEqual(self.agrupar([]), [])
+        productos = [{"codigo": "A-1", "nombre": "x", "categoria": "aceite"}, {"codigo": "A-2", "nombre": "x", "categoria": "aceite"}]
+        grupos = self.agrupar(productos)
+        self.assertEqual(len(grupos), 1)
+        self.assertEqual(codigos(grupos[0]["productos"]), ["A-1", "A-2"])
+
+    def test_categoria_vacia_cuenta_como_sin_categoria(self):
+        productos = [{"codigo": "A-1", "nombre": "x", "categoria": ""}, {"codigo": "B-1", "nombre": "x", "categoria": "aceite"}]
+        self.assertEqual([g["titulo"] for g in self.agrupar(productos)], ["aceite", "Sin categoría"])
+
+
 BAJAS = [
     {"codigo": "C-99", "nombre": "Junta", "categoria": "motor"},
     {"codigo": "D-05", "nombre": "Sello", "categoria": None},

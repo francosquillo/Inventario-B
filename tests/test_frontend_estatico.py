@@ -349,9 +349,12 @@ class ExportarPdfEstaticoTest(unittest.TestCase):
             with self.subTest(prohibido=prohibido):
                 self.assertNotIn(prohibido, js)
 
-    def test_hoja_de_impresion_en_app_css(self):
-        css = leer(STATIC / "css" / "app.css")
-        for fragmento in ("@media print", ".print-only", "table-header-group", "break-inside: avoid", "@page"):
+    def test_hoja_de_impresion_en_print_css(self):
+        # C-06j (exportacion-pdf: "Hoja de impresion clara") movio las reglas de impresion de app.css a print.css;
+        # lo solo-papel sigue oculto en pantalla desde app.css.
+        self.assertIn(".print-only", leer(STATIC / "css" / "app.css"))
+        css = leer(STATIC / "css" / "print.css")
+        for fragmento in ("@media print", "table-header-group", "break-inside: avoid", "@page"):
             with self.subTest(fragmento=fragmento):
                 self.assertIn(fragmento, css)
 
@@ -415,8 +418,9 @@ class ExportarOrdenEstaticoTest(unittest.TestCase):
         self.assertNotIn("Exportar PDF", self.html)
 
     def test_boton_por_orden_accesible_y_conectado(self):
+        # C-06j (impresion-ordenes: "Exportar PDF de una orden"): el boton se conserva; imprime la hoja nueva.
         for fragmento in ("data-exportar-orden", "Exportar PDF de la orden ", "Exportar.imprimir",
-                          'modo: "orden"', "data-exportar"):
+                          'modo: "hoja-orden"', "HojaOrden.pintar"):
             with self.subTest(fragmento=fragmento):
                 self.assertIn(fragmento, self.js)
         self.assertNotIn("fetch", self.js)

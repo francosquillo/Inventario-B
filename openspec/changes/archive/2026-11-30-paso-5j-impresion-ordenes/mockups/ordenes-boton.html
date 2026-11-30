@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Órdenes — maqueta C-06j</title>
+<link rel="stylesheet" href="../../../../static/css/tokens.css">
+<link rel="stylesheet" href="../../../../static/css/ui.css">
+<link rel="stylesheet" href="../../../../static/css/app.css">
+<link rel="stylesheet" href="assets/print-mockup.css?v=3">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="../../../../static/js/tailwind-config.js"></script>
+<style>
+  body { background: var(--color-bg); }
+  .mk-mark { outline: 2px dashed var(--color-accent, #6ea8fe); outline-offset: 3px; }
+</style>
+</head>
+<body>
+<div class="mk-bar" role="region" aria-label="Controles de la maqueta"><div class="mk-bar-in">
+  <span class="mk-tag">Maqueta C-06j</span>
+  <p class="mk-desc">L1 · /ordenes (pantalla, tema oscuro): el botón "Exportar PDF" de cada orden se conserva con el mismo texto y lugar (decisión del usuario 2026-11-30); solo cambia lo que imprime (hoja H1/H2). Marcado con borde punteado solo en la maqueta. El resto de la pantalla no cambia.</p>
+</div></div>
+
+<header class="bg-surface border-b border-line">
+  <div class="mx-auto max-w-5xl px-4 flex flex-wrap items-center gap-x-6">
+    <p class="h-14 flex items-center text-lg font-bold">Inventario</p>
+    <nav aria-label="Secciones" class="order-last w-full flex gap-1 border-t border-line py-1 sm:order-none sm:w-auto sm:border-0 sm:py-0">
+      <a class="navlink" href="#">Inventario</a>
+      <a class="navlink" href="#" aria-current="page">Órdenes</a>
+      <a class="navlink" href="#">Reportes</a>
+    </nav>
+    <div class="ml-auto flex items-center gap-3 text-sm">
+      <span class="hidden sm:inline text-muted">Usuario: <strong class="text-ink font-semibold">admin</strong></span>
+      <button class="btn btn-secondary" type="button">Cerrar sesión</button>
+    </div>
+  </div>
+</header>
+
+<main class="mx-auto max-w-5xl px-4 py-6 space-y-4">
+  <div class="page-head">
+    <div>
+      <a href="#" class="text-sm font-semibold text-accent-text underline">&larr; Inventario</a>
+      <h1 class="text-2xl font-bold mt-1">Órdenes</h1>
+    </div>
+    <button class="btn btn-secondary" type="button">Servicios generales</button>
+  </div>
+
+  <section class="bg-surface border border-line rounded-lg" aria-label="Lista de órdenes">
+    <p class="px-3 pt-3 text-sm text-muted">2 órdenes</p>
+    <div class="pt-2">
+      <article class="ord" aria-labelledby="t1">
+        <div class="ord-head">
+          <h3 id="t1" class="num font-bold">OT-0257</h3>
+          <span class="num text-sm text-muted">2026-11-20</span>
+          <span class="text-sm text-muted">5 componentes</span>
+          <div class="ord-actions">
+            <button class="btn btn-secondary btn-sm" type="button" aria-label="Editar orden OT-0257">Editar</button>
+            <button class="btn btn-secondary btn-sm mk-mark" type="button" aria-label="Exportar PDF de la orden OT-0257">Exportar PDF</button>
+            <button class="btn btn-secondary btn-sm" type="button" aria-label="Eliminar orden OT-0257">Eliminar</button>
+          </div>
+        </div>
+        <dl class="ord-datos" aria-label="Datos del cliente de OT-0257">
+          <div><dt>Cliente:</dt><dd>PÉREZ, Juan</dd></div>
+          <div><dt>Casco:</dt><dd>Safari 550 · N° 1234</dd></div>
+          <div><dt>Ingreso:</dt><dd class="num">2026-11-20</dd></div>
+        </dl>
+        <div class="chips chips-srv"><span class="lbl">Servicio general:</span><span class="srv-linea"><span class="srv-nombre">Servicio 20 hs</span> <span class="precio">$ 292.500,00</span></span></div>
+        <div class="ord-foot"><div class="resumen"><dl><dt>Subtotal servicios</dt><dd>$ 442.500,00</dd><dt>Subtotal ítems</dt><dd>$ 267.200,00</dd><dt class="tot">Total</dt><dd class="tot">$ 709.700,00</dd></dl></div></div>
+      </article>
+      <article class="ord" aria-labelledby="t2">
+        <div class="ord-head">
+          <h3 id="t2" class="num font-bold">OT-0041</h3>
+          <span class="num text-sm text-muted">2026-11-15</span>
+          <span class="text-sm text-muted">1 componente</span>
+          <div class="ord-actions">
+            <button class="btn btn-secondary btn-sm" type="button" aria-label="Editar orden OT-0041">Editar</button>
+            <button class="btn btn-secondary btn-sm mk-mark" type="button" aria-label="Exportar PDF de la orden OT-0041">Exportar PDF</button>
+            <button class="btn btn-secondary btn-sm" type="button" aria-label="Eliminar orden OT-0041">Eliminar</button>
+          </div>
+        </div>
+        <div class="ord-foot"><div class="resumen"><dl><dt>Subtotal servicios</dt><dd>$ 0,00</dd><dt>Subtotal ítems</dt><dd>$ 0,00</dd><dt class="tot">Total</dt><dd class="tot">$ 0,00</dd></dl></div></div>
+      </article>
+    </div>
+  </section>
+</main>
+</body>
+</html>

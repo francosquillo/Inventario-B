@@ -114,7 +114,7 @@ class ModalEditarTest(unittest.TestCase):
         self.assertIn("Importe de ", form)
 
     def test_css_nuevo_solo_en_app_css(self):
-        for clase in (".chk-row", ".line-sc", ".alert-danger", ".ajustes", ".chk-print"):
+        for clase in (".chk-row", ".line-sc", ".alert-danger", ".ajustes"):
             with self.subTest(clase=clase):
                 self.assertIn(clase, self.css)
 
@@ -130,12 +130,17 @@ class ChequeoEnPantallaYPdfTest(unittest.TestCase):
         self.assertLess(self.js.index("Servicios adicionales:"), self.js.index("Chequeo final:"))
         self.assertIn("chips-chk", self.js)
 
-    def test_hoja_impresa_lista_los_seis_items_con_marca_de_texto(self):
-        self.assertIn("ChequeoFinal.ITEMS", self.js)
-        for texto in ("[✓]", "Hecho", "No se hizo", "chk-print"):
+    def test_hoja_impresa_lista_los_seis_items_con_si_no(self):
+        # C-06j (impresion-ordenes: "Chequeo final en la hoja") reemplaza la marca "[x] Hecho / [ ] No se hizo"
+        # de C-06i por "SI"/"NO" en la hoja que arma HojaOrden; los seis items se listan siempre.
+        hoja = leer("js", "hoja-orden.js")
+        self.assertIn("ChequeoFinal.ITEMS", hoja)
+        for texto in ('"SI"', '"NO"'):
             with self.subTest(texto=texto):
-                self.assertIn(texto, self.js)
-        self.assertRegex(self.js, r"\[(?:\\u00a0|\s){2}\]")
+                self.assertIn(texto, hoja)
+        for viejo in ("[✓]", "Hecho", "No se hizo"):
+            with self.subTest(viejo=viejo):
+                self.assertNotIn(viejo, hoja)
 
     def test_la_marca_no_depende_solo_del_color_y_el_resumen_viene_de_la_api(self):
         self.assertIn("o.subtotal_servicios", self.js)

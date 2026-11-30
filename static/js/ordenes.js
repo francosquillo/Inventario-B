@@ -32,27 +32,24 @@
     return UI.el("span", { "class": "precio" + (sin ? " sin" : "") + (extra ? " " + extra : "") }, Precios.formatear(centavos));
   }
 
-  // Fila de datos del cliente y la embarcacion: solo los que la orden tiene (en papel, en dos columnas).
+  // Fila de datos del cliente y la embarcacion: solo los que la orden tiene (la hoja impresa es HojaOrden).
   function filaDatos(o) {
     const campos = [
-      ["cliente", "Cliente:", "Cliente:", o.cliente],
-      ["celular", "Cel.:", "Celular:", o.celular],
-      ["casco", "Casco:", "Casco:", o.casco],
-      ["motor", "Motor:", "Motor:", o.motor],
-      ["trailer", "Trailer:", "Trailer:", o.trailer],
-      ["ingreso", "Ingreso:", "Ingreso:", o.fecha_ingreso],
-      ["egreso", "Egreso:", "Egreso:", o.fecha_egreso]
+      ["cliente", "Cliente:", o.cliente],
+      ["celular", "Cel.:", o.celular],
+      ["casco", "Casco:", o.casco],
+      ["motor", "Motor:", o.motor],
+      ["trailer", "Trailer:", o.trailer],
+      ["ingreso", "Ingreso:", o.fecha_ingreso],
+      ["egreso", "Egreso:", o.fecha_egreso]
     ];
-    const datos = campos.filter((c) => c[3]);
+    const datos = campos.filter((c) => c[2]);
     if (datos.length === 0) return null;
     const dl = UI.el("dl", { "class": "ord-datos", "aria-label": "Datos del cliente de " + o.numero });
     datos.forEach((c) => {
       const item = UI.el("div", { "class": "d-" + c[0] });
-      const dt = UI.el("dt");
-      dt.appendChild(UI.el("span", { "class": "lbl-screen" }, c[1]));
-      dt.appendChild(UI.el("span", { "class": "lbl-print" }, c[2]));
-      item.appendChild(dt);
-      item.appendChild(UI.el("dd", { "class": c[0] === "ingreso" || c[0] === "egreso" || c[0] === "celular" ? "num" : "" }, c[3]));
+      item.appendChild(UI.el("dt", null, c[1]));
+      item.appendChild(UI.el("dd", { "class": c[0] === "ingreso" || c[0] === "egreso" || c[0] === "celular" ? "num" : "" }, c[2]));
       dl.appendChild(item);
     });
     return dl;
@@ -74,26 +71,6 @@
     caja.appendChild(dl);
     pie.appendChild(caja);
     return pie;
-  }
-
-  // Seccion solo de papel: los seis items del chequeo final en el orden fijo, tambien en una orden sin ninguno.
-  function chequeoParaPapel(o) {
-    const porClave = {};
-    (o.chequeo_final || []).forEach((c) => { porClave[c.clave] = c; });
-    const seccion = UI.el("section", { "class": "chk-print print-only", "aria-label": "Chequeo final" });
-    seccion.appendChild(UI.el("h4", null, "Chequeo final"));
-    const lista = UI.el("ul");
-    ChequeoFinal.ITEMS.forEach((item) => {
-      const hecho = porClave[item.clave];
-      const li = UI.el("li", { "class": hecho ? "hecho" : "no-hecho" });
-      li.appendChild(UI.el("span", { "class": "chq-mark" }, hecho ? "[✓]" : "[\u00a0\u00a0]"));
-      li.appendChild(UI.el("span", { "class": "chq-nombre" }, item.nombre));
-      li.appendChild(UI.el("span", { "class": "chq-estado" }, hecho ? "Hecho" : "No se hizo"));
-      li.appendChild(hecho ? precioEl(hecho.precio) : UI.el("span"));
-      lista.appendChild(li);
-    });
-    seccion.appendChild(lista);
-    return seccion;
   }
 
   function articulo(o) {
@@ -122,14 +99,10 @@
     const datos = filaDatos(o);
     if (datos) art.appendChild(datos);
 
-    // Servicio general (C-06g): solo si la orden lo tiene; va antes de la fila de procesos. En papel pasa primero
-    // (tras el encabezado y antes de la tabla), como "Servicio general".
+    // Servicio general (C-06g): solo si la orden lo tiene; va antes de la fila de procesos.
     if (o.servicio) {
       const bloqueServicio = UI.el("div", { "class": "chips chips-srv" });
-      const etiquetaServicio = UI.el("span", { "class": "lbl" });
-      etiquetaServicio.appendChild(UI.el("span", { "class": "lbl-screen" }, "Servicio general:"));
-      etiquetaServicio.appendChild(UI.el("span", { "class": "lbl-print" }, "Servicio general"));
-      bloqueServicio.appendChild(etiquetaServicio);
+      bloqueServicio.appendChild(UI.el("span", { "class": "lbl" }, "Servicio general:"));
       const linea = UI.el("span", { "class": "srv-linea" });
       linea.appendChild(UI.el("span", { "class": "srv-nombre" }, o.servicio.nombre));
       linea.appendChild(precioEl(o.servicio.precio));
@@ -141,13 +114,10 @@
     }
 
     // Servicios adicionales (procesos, C-06f): solo si la orden tiene; en pantalla "Servicios adicionales:"
-    // + chips con su precio, en papel "Servicios adicionales" (uno por linea, precio a la derecha).
+    // + chips con su precio.
     if (o.procesos && o.procesos.length > 0) {
       const bloque = UI.el("div", { "class": "chips" });
-      const etiqueta = UI.el("span", { "class": "lbl" });
-      etiqueta.appendChild(UI.el("span", { "class": "lbl-screen" }, "Servicios adicionales:"));
-      etiqueta.appendChild(UI.el("span", { "class": "lbl-print" }, "Servicios adicionales"));
-      bloque.appendChild(etiqueta);
+      bloque.appendChild(UI.el("span", { "class": "lbl" }, "Servicios adicionales:"));
       const lista = UI.el("ul", { "aria-label": "Servicios adicionales de " + o.numero });
       o.procesos.forEach((p) => {
         const chip = UI.el("li", { "class": "chip" }, p.nombre);
@@ -159,8 +129,7 @@
       art.appendChild(bloque);
     }
 
-    // Chequeo final (C-06i). En pantalla: solo los items hechos, con su precio. En papel: los seis items
-    // (hechos y no hechos), marcados con texto ([✓] Hecho / [ ] No se hizo), para que se lea en blanco y negro.
+    // Chequeo final (C-06i): en pantalla, solo los items hechos, con su precio (el papel lo arma HojaOrden).
     const hechos = o.chequeo_final || [];
     if (hechos.length > 0) {
       const bloqueChk = UI.el("div", { "class": "chips chips-chk" });
@@ -175,7 +144,6 @@
       bloqueChk.appendChild(listaChk);
       art.appendChild(bloqueChk);
     }
-    art.appendChild(chequeoParaPapel(o));
 
     const region = UI.el("div", {
       "class": "overflow-x-auto", tabindex: "0", role: "region", "aria-label": "Componentes de " + o.numero
@@ -247,21 +215,18 @@
 
   // ---------------------------------------------------------------- exportar una orden
 
-  // Exporta solo esa orden: la marca (data-exportar) deja visible su <article> en la hoja de impresion.
+  // Imprime la hoja de esa orden (HojaOrden, formato de orden de servicio) con la orden ya cargada: sin pedidos a la API.
   function exportarOrden(numero) {
     const o = ordenes.find((x) => x.numero === numero);
     if (!o) return;
-    const articulo = Array.from($("ord-lista").querySelectorAll("article.ord"))
-      .find((a) => a.getAttribute("aria-labelledby") === "ord-t-" + o.id);
-    if (!articulo) return;
-    const n = o.componentes.length;
-    articulo.setAttribute("data-exportar", "");
+    const hoja = $("hoja-orden");
+    HojaOrden.pintar(hoja, HojaOrden.armar(o));
     Exportar.imprimir({
-      titulo: "Orden " + o.numero,
-      linea: "Fecha: " + o.fecha + " · " + n + (n === 1 ? " componente" : " componentes"),
+      titulo: "ORDEN DE SERVICIO",
+      linea: "Orden N°: " + o.numero,
       base: "orden-" + o.numero,
-      modo: "orden",
-      alRestaurar: () => { articulo.removeAttribute("data-exportar"); }
+      modo: "hoja-orden",
+      alRestaurar: () => { UI.vaciar(hoja); }
     });
   }
 

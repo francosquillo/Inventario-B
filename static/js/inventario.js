@@ -161,14 +161,45 @@
     limpiarBusqueda();
   }
 
+  // Tabla solo de papel: lo visible agrupado por categoria (una fila-seccion gris por grupo), columnas Codigo,
+  // Nombre y Stock; solo createElement/textContent. Se vacia al cerrar el dialogo de impresion.
+  function pintarPapelInventario(grupos) {
+    const papel = UI.vaciar($("inv-papel"));
+    const tabla = UI.el("table", { "class": "pt list" });
+    const cols = UI.el("colgroup");
+    ["col-cod", "", "col-num"].forEach((c) => cols.appendChild(UI.el("col", { "class": c })));
+    tabla.appendChild(cols);
+    const cab = UI.el("tr");
+    ["Código", "Nombre", "Stock"].forEach((t) => cab.appendChild(UI.el("th", { scope: "col" }, t)));
+    tabla.appendChild(UI.el("thead")).appendChild(cab);
+    grupos.forEach((g) => {
+      const cuerpo = UI.el("tbody");
+      const sec = UI.el("tr", { "class": "sec" });
+      sec.appendChild(UI.el("td", { colspan: "3" }, g.titulo));
+      cuerpo.appendChild(sec);
+      g.productos.forEach((p) => {
+        const fila = UI.el("tr");
+        fila.appendChild(UI.el("td", { "class": "mono" }, p.codigo));
+        fila.appendChild(UI.el("td", null, p.nombre));
+        fila.appendChild(UI.el("td", { "class": "r" }, p.sin_stock ? p.stock + " (sin stock)" : String(p.stock)));
+        cuerpo.appendChild(fila);
+      });
+      tabla.appendChild(cuerpo);
+    });
+    papel.appendChild(tabla);
+  }
+
   function exportarInventario() {
     const n = visibles.length;
     if (estadoActual !== "datos" || n === 0) return;
+    pintarPapelInventario(Busqueda.agruparPorCategoria(
+      Busqueda.filtrar(productos, $("inv-buscar").value, categoriaElegida()), mapaCategorias));
     Exportar.imprimir({
       titulo: "Inventario",
-      linea: Busqueda.lineaInventario(n, nombreFiltroCategoria(), Exportar.fecha(new Date())),
+      linea: Busqueda.lineaInventario(n, nombreFiltroCategoria(), Formato.fecha(Exportar.fecha(new Date()))),
       base: "inventario",
-      modo: "inventario"
+      modo: "inventario",
+      alRestaurar: () => { UI.vaciar($("inv-papel")); }
     });
   }
 

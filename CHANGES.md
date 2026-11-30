@@ -365,6 +365,7 @@ C-01 → C-02 → C-03 → C-04 → C-05 → C-06 → C-06b → C-06c → C-06d 
   - Cambiar ítems ajusta el stock por diferencia (reintegra lo quitado, descuenta lo agregado) en una sola transacción, todo o nada (regla dura 3); stock insuficiente → error sin cambios. Decidir en propose si deja movimientos de stock y cómo se registran
   - **Checkeo final** de la orden: checkboxes fijos **Combustible, Puesta en marcha, Prueba en el lago, Limpieza de cortesía y Entrega**, cada uno con un **precio opcional** tipeado por el usuario. Decidir en propose si es lista fija (CHECK) o catálogo, y si entra al total de la orden
   - Detalle de la orden y PDF (C-06c) muestran el checkeo final
+  - Nota (2026-11-30): el formato impreso del chequeo final con `[✓]` "Hecho" / `[ ]` "No se hizo" quedó **reemplazado** por "SI" / "NO" en la hoja de orden de C-06j (decisión del usuario)
   - Al archivar: actualizar KB 04, 05, 06 y 07
 - **Test runner**: `unittest` + `TestClient` (Strict TDD)
 - **Dependencias**: `C-06h2`
@@ -376,12 +377,12 @@ C-01 → C-02 → C-03 → C-04 → C-05 → C-06 → C-06b → C-06c → C-06d 
 
 ### [C-06j] `paso-5j-impresion-ordenes`
 > Change intermedio agregado el 2026-11-26 (pedido del usuario). Chico en código, va último porque imprime todos los campos de C-06g..C-06i.
-- **Estado**: `[ ]` pendiente
+- **Estado**: `[x]` archivado (2026-11-30)
 - **Scope**:
   - **Cambio visual**: política `system-and-mockups`. **Insumo obligatorio**: foto de referencia de cómo debe verse la orden impresa, que pasa el usuario antes del propose. Mockup aprobado ANTES de `apply`
   - Formato de impresión de **una orden** (vista imprimible / `@media print`, o PDF por orden: decidir en propose) con servicio general, ítems, servicios adicionales, precios, total, datos del cliente y la embarcación, fechas y checkeo final
   - Botón "Imprimir" desde el detalle de la orden
-  - El formato impreso debe listar todos los ítems del chequeo final (seis, fijos), marcando los hechos ("[✓] … Hecho") y los no hechos ("[ ] … No se hizo") de forma legible en blanco y negro (regla establecida en C-06i)
+  - La hoja impresa lista todos los ítems del chequeo final (seis, fijos) en la columna "SI/NO": "SI" si se hizo y "NO" si no, legible en blanco y negro. Decisión del usuario (2026-11-30): reemplaza el formato "[✓] … Hecho" / "[ ] … No se hizo" de C-06i
   - Al archivar: actualizar KB 06 y 07
 - **Test runner**: `unittest` + `TestClient` (Strict TDD)
 - **Dependencias**: `C-06i`

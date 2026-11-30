@@ -207,7 +207,7 @@
     if (!ultimo || ultimo.filas.length === 0) return;
     Exportar.imprimir({
       titulo: "Reporte de productos en órdenes",
-      linea: lineaEncabezado(ultimo.filas, ultimo.desde, ultimo.hasta, ultimo.etiqueta),
+      linea: lineaEncabezado(ultimo.filas, Formato.fecha(ultimo.desde), Formato.fecha(ultimo.hasta), ultimo.etiqueta),
       archivo: nombreArchivo(ultimo.desde, ultimo.hasta, ultimo.codigo),
       modo: "reporte"
     });

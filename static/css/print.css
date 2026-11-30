@@ -1,0 +1,94 @@
+/* Estilo de impresion comun (C-06j; aprobado en los mockups de paso-5j-impresion-ordenes).
+   Inventario, reporte y hoja de una orden comparten tipografia, encabezado y tablas. Solo aplica al papel:
+   en pantalla nada de esto se ve. Reemplaza las reglas de impresion de C-06c que vivian en app.css.
+   Se carga despues de app.css; usa colores fijos de papel (blanco y negro), no los tokens del tema oscuro. */
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+
+  :root {
+    color-scheme: light;
+    --color-bg: #fff; --color-surface: #fff; --color-surface-2: #fff; --color-border: #ccc; --color-border-strong: #999;
+    --color-text: #111; --color-text-muted: #444; --color-warning-fg: #111; --color-warning-subtle: transparent;
+    --paper-ink: #111; --paper-muted: #444; --paper-band: #e6e6e6;
+  }
+  html, body {
+    background: #fff !important; color: #111 !important; overflow: visible;
+    font-size: 10pt; line-height: 1.3;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  span.print-only { display: inline; }
+
+  /* Encabezado comun: "Inventario", titulo a la izquierda y linea/meta a la derecha (exportar.js lo llena). */
+  body[data-exportando] #print-head {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem 1.5rem; align-items: end;
+    padding-bottom: 2.5mm; margin-bottom: 4mm; border-bottom: 2px solid #111; break-after: avoid;
+  }
+  #print-head .ph-brand { grid-column: 1 / -1; margin: 0; font-size: 8pt; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #444; }
+  #print-head .ph-title { margin: 0; font-size: 16pt; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; color: #111; }
+  #print-head .ph-meta { margin: 0; text-align: right; font-size: 11pt; font-weight: 700; color: #111; font-variant-numeric: tabular-nums; }
+
+  /* Fuera del papel: cabecera, navegacion, controles, avisos, modales y acciones por fila */
+  .no-print, .btn, .overlay, input, select, .icon-btn, .tbl-inv th:last-child, .tbl-inv td:last-child { display: none !important; }
+  main { max-width: none; padding: 0; margin: 0; }
+  main section { border: 0 !important; background: transparent !important; }
+
+  /* Tablas comunes (reporte, inventario de papel y hoja de la orden): sin scroll, bordes finos negros,
+     encabezado de columnas gris, en mayusculas y negrita (se distingue aunque no se impriman fondos),
+     repetido en cada pagina y con las filas sin partir. */
+  [role="region"], .overflow-x-auto { overflow: visible !important; }
+  .tbl, .pt, .hoja-tabla { width: 100%; max-width: 100%; border-collapse: collapse; font-size: 9pt; }
+  .tbl th, .tbl td, .pt th, .pt td, .hoja-tabla th, .hoja-tabla td {
+    border: .75pt solid #111; padding: 1.1mm 1.6mm; vertical-align: top; text-align: left; color: #111; overflow-wrap: anywhere;
+  }
+  .tbl th, .pt th, .hoja-tabla th {
+    background: #e6e6e6; color: #111; font-size: 7.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: .04em;
+    text-align: center; vertical-align: middle;
+  }
+  .tbl thead, .pt thead, .hoja-tabla thead { display: table-header-group; }
+  .tbl tr, .pt tr, .hoja-tabla tr { break-inside: avoid; }
+  .tbl .r, .pt .r, .hoja-tabla .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pt .c, .hoja-tabla .c { text-align: center; font-variant-numeric: tabular-nums; }
+  .pt .mono, .hoja-tabla .mono { font-family: var(--font-mono); font-size: 8.5pt; }
+  .pt .muted, .hoja-tabla .muted { color: #555; }
+  tr.sec td { background: #e6e6e6; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; font-size: 8pt; }
+  tr.sub td { font-weight: 800; text-transform: uppercase; font-size: 8pt; border-top: 1.5pt solid #111; }
+  tr.tot td { font-weight: 800; font-size: 10.5pt; border-top: 2pt solid #111; }
+  tr.tot td.lbl { text-transform: uppercase; letter-spacing: .06em; }
+  .badge { background: transparent !important; color: #111 !important; padding: 0; font-size: inherit; font-weight: 700; }
+
+  /* Solo una salida a la vez: en inventario y en una orden se imprime solo su tabla de papel. */
+  body[data-exportando="inventario"] > *:not(#print-head):not(#inv-papel),
+  body[data-exportando="hoja-orden"] > *:not(#print-head):not(#hoja-orden) { display: none !important; }
+  body[data-exportando="inventario"] #inv-papel,
+  body[data-exportando="hoja-orden"] #hoja-orden { display: block; }
+
+  /* Inventario agrupado por categoria (Codigo, Nombre, Stock) */
+  #inv-papel { max-width: 186mm; margin: 0 auto; }
+  #inv-papel .pt { table-layout: fixed; }
+  #inv-papel .col-cod { width: 24mm; }
+  #inv-papel .col-num { width: 22mm; }
+
+  /* Hoja de una orden: ancho util de A4 con margenes de 12 mm (186 mm), sin recorte a la derecha */
+  #hoja-orden { max-width: 186mm; margin: 0 auto; }
+  .hoja-tabla { table-layout: fixed; }
+  .hoja-tabla td.sino { font-weight: 800; letter-spacing: .04em; }
+  .hoja-tabla tbody.srv { break-inside: avoid; }
+  .hoja-tabla .col-n { width: 9mm; }
+  .hoja-tabla .col-sino { width: 13mm; }
+  .hoja-tabla .col-srv { width: 25mm; }
+  .hoja-tabla .col-cant { width: 13mm; }
+  .hoja-tabla .col-ins { width: 25mm; }
+  .hoja-tabla .col-cod { width: 17mm; }
+
+  .os-datos { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 0 6mm; margin-bottom: 4mm; }
+  .os-datos dl { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .os-datos dt, .os-datos dd { margin: 0; padding: 1.1mm 1.6mm; border-bottom: .75pt solid #9a9a9a; }
+  .os-datos dt { font-size: 7.5pt; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: #444; white-space: nowrap; }
+  .os-datos dd { font-weight: 600; min-height: 6mm; color: #111; }
+  .os-datos dd.num { font-family: inherit; font-variant-numeric: tabular-nums; }
+  .os-pie { margin-top: 4mm; font-size: 8.5pt; color: #111; }
+  .os-pie .iva { margin: 0 0 1.5mm; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+  .os-pie ul { list-style: none; margin: 2mm 0 0; padding: 0; }
+  .os-pie li { margin-top: 1.2mm; padding-left: 9mm; text-indent: -9mm; }
+}

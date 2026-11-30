@@ -562,74 +562,33 @@ Cuando el inventario se recarga tras un nuevo ingreso, una modificación de stoc
 - **THEN** el filtro sigue en "Filtro" y `F-01` deja de verse en la tabla
 
 ### Requirement: Exportar el inventario a PDF
-"Exportar PDF" en `/inventario` SHALL exportar, según `exportacion-pdf`, exactamente las filas visibles (todas o el resultado de la búsqueda y del filtro de categoría) en el orden de la tabla, con columnas Código, Nombre, Categoría y Stock, el título "Inventario", la cantidad de filas exportadas y la fecha de exportación; con una categoría elegida, la línea del encabezado SHALL empezar con el nombre de esa categoría ("Sin categoría" incluido). El texto de búsqueda y el usuario no se imprimen (revisión pedida por el usuario, 2026-11-24).
+"Exportar PDF" en `/inventario` SHALL exportar, según `exportacion-pdf`, exactamente las filas visibles (todas o el resultado de la búsqueda y del filtro de categoría), agrupadas por categoría (decisión del usuario, 2026-11-30): una fila-encabezado gris por categoría con su nombre, en orden alfabético, y el grupo "Sin categoría" al final; dentro de cada grupo, los productos en el orden de la tabla, con columnas Código, Nombre y Stock (sin columna Categoría). Un grupo sin productos visibles SHALL NOT imprimirse. El documento SHALL llevar el título "Inventario", la cantidad de filas exportadas y la fecha de exportación en formato `DD-mmm-AA`; con una categoría elegida, la línea del encabezado SHALL empezar con el nombre de esa categoría ("Sin categoría" incluido). El texto de búsqueda y el usuario no se imprimen (revisión pedida por el usuario, 2026-11-24).
 
 #### Scenario: Exportar el resultado de una búsqueda
-- **GIVEN** la búsqueda `tor` que muestra `A-01` y `D-07` y el filtro en "Todas las categorías"
+- **GIVEN** la búsqueda `tor` que muestra `A-01` (sin categoría) y `D-07` (categoría "Tornillería") y el filtro en "Todas las categorías"
 - **WHEN** el usuario pulsa "Exportar PDF"
-- **THEN** el documento lista solo `A-01` y `D-07`, con "2 productos" y sin mostrar «tor»
+- **THEN** el documento muestra el grupo "Tornillería" con `D-07` y después el grupo "Sin categoría" con `A-01`, con "2 productos" y sin mostrar «tor»
+- **AND** no muestra grupos de otras categorías
 
 #### Scenario: Exportar una categoría
 - **GIVEN** el filtro en "Aceite" que muestra 3 productos
 - **WHEN** el usuario pulsa "Exportar PDF" el 2026-11-24
-- **THEN** el documento lista esos 3 productos con su categoría y la línea "Aceite · 3 productos · 2026-11-24"
+- **THEN** el documento muestra un único grupo "Aceite" con esos 3 productos y la línea "Aceite · 3 productos · 24-nov-26"
 
 #### Scenario: Exportar todo el inventario
 - **GIVEN** 12 productos, el campo "Buscar" vacío y el filtro en "Todas las categorías"
 - **WHEN** el usuario pulsa "Exportar PDF"
-- **THEN** el documento lista los 12 productos con "12 productos"
+- **THEN** el documento lista los 12 productos con "12 productos", agrupados por categoría
 
-### Requirement: Exportar una orden a PDF
-El botón "Exportar PDF" de una orden en `/ordenes` SHALL exportar, según `exportacion-pdf`, solo esa orden: encabezado "Orden <número>" y "Fecha: AAAA-MM-DD · N componentes" (sin usuario creador), los datos del cliente y la embarcación que tenga (con ingreso y egreso), si tiene servicio general un bloque "Servicio general" con nombre, precio y chequeos, la tabla de componentes por código con su importe, si tiene procesos un bloque "Servicios adicionales" con cada uno y su precio, y al final el resumen de subtotales y total. Las demás órdenes SHALL NOT aparecer.
+#### Scenario: Orden de los grupos
+- **GIVEN** productos visibles de las categorías "Repuestos", "aceite" y "Filtros" y dos productos sin categoría
+- **WHEN** el usuario exporta el inventario
+- **THEN** los grupos salen en el orden "aceite", "Filtros", "Repuestos" y "Sin categoría", sin distinguir mayúsculas ni acentos al ordenar
+- **AND** cada producto aparece una sola vez, bajo su categoría, en el orden en que estaba en la tabla
 
-#### Scenario: Exportar una orden
-- **GIVEN** la lista con `OT-0042` (2026-11-18, creada por `admin`, componentes `A-01` x 2 y `B-02` x 1) y `OT-0041`
-- **WHEN** el usuario pulsa "Exportar PDF" en `OT-0042`
-- **THEN** el documento muestra "Orden OT-0042", "Fecha: 2026-11-18 · 2 componentes", `A-01` x 2 y `B-02` x 1
-- **AND** no muestra "Creada por" ni `admin`
-- **AND** no muestra `OT-0041`
-
-#### Scenario: Exportar una orden con procesos
-- **GIVEN** `OT-0042` con los procesos "Cambio motor" a $ 150.000,00 y "Pulido" sin precio
-- **WHEN** el usuario exporta `OT-0042`
-- **THEN** debajo de la tabla de componentes se ve "Servicios adicionales" con "Cambio motor" y "$ 150.000,00", y "Pulido" con "—", uno por línea
-- **AND** el encabezado sigue siendo "Orden OT-0042" y "Fecha: 2026-11-18 · 2 componentes"
-
-#### Scenario: Exportar una orden con servicio general
-- **GIVEN** `OT-0042` con el servicio "Servicio 20 hs" a $ 45.000,00 y el proceso "Limpieza"
-- **WHEN** el usuario exporta `OT-0042`
-- **THEN** después del encabezado y de los datos del cliente, y antes de la tabla de componentes, se ve el bloque "Servicio general" con "Servicio 20 hs", "$ 45.000,00" y "Chequeo de motor", "Chequeo de combustible" y "Chequeo eléctrico", uno por línea
-- **AND** luego se ve la tabla de componentes, debajo "Servicios adicionales" con "Limpieza" y al final el resumen
-
-#### Scenario: Exportar una orden con datos y precios
-- **GIVEN** `OT-0043` con fecha 2026-11-27, ingreso 2026-11-26, egreso 2026-11-29, cliente "Juan Pérez", celular "11 5555-1234", casco "Bermuda 190", servicio a $ 45.000,00, proceso a $ 15.000,00 y `A-01` x 2 a $ 12.000,00
-- **WHEN** el usuario exporta `OT-0043`
-- **THEN** el documento muestra "Fecha: 2026-11-27 · 1 componente", "Cliente: Juan Pérez", "Celular: 11 5555-1234", "Casco: Bermuda 190", "Ingreso: 2026-11-26", "Egreso: 2026-11-29", la columna "Importe" con "$ 12.000,00" y al final "Subtotal servicios $ 60.000,00", "Subtotal ítems $ 12.000,00" y "Total $ 72.000,00"
-- **AND** no muestra "Motor" ni "Trailer" porque no los tiene
-
-#### Scenario: Orden sin procesos
-- **GIVEN** `OT-0041` sin procesos
-- **WHEN** el usuario exporta `OT-0041`
-- **THEN** el documento no muestra el bloque "Servicios adicionales"
-
-#### Scenario: Orden sin servicio general
-- **GIVEN** `OT-0041` sin servicio general
-- **WHEN** el usuario exporta `OT-0041`
-- **THEN** el documento no muestra el bloque "Servicio general"
-
-#### Scenario: Componente dado de baja
-- **GIVEN** la orden `OT-0001` con el componente `C-99` cuyo producto quedó dado de baja
-- **WHEN** el usuario exporta `OT-0001`
-- **THEN** el documento incluye `C-99` con su nombre y cantidad
-
-#### Scenario: Lista intacta tras exportar
-- **GIVEN** la lista filtrada con Desde `2026-11-16`
-- **WHEN** el usuario exporta una orden y cierra el diálogo de impresión
-- **THEN** la pantalla sigue mostrando la misma lista filtrada, con todas sus órdenes visibles
-
-#### Scenario: Sin órdenes no hay exportación
-- **WHEN** la lista muestra "No hay órdenes" o "No hay órdenes en ese período"
-- **THEN** no se ve ningún botón "Exportar PDF"
+#### Scenario: Sin columna Categoría en el papel
+- **WHEN** el usuario exporta el inventario
+- **THEN** la tabla impresa tiene las columnas Código, Nombre y Stock, y la categoría se lee solo en la fila-encabezado del grupo
 
 ### Requirement: Pantalla de reportes
 `/reportes` SHALL mostrar el título "Reportes" y el reporte "Productos usados en órdenes" con los filtros "Desde (obligatorio)", "Hasta (opcional)" (ayuda "Vacío = hoy") y Producto (opcional), y el botón "Generar"; SHALL NOT ofrecer filtro de categoría. El resultado SHALL ser una tabla con las columnas Código, Nombre, Categoría, Cantidad y Órdenes, en el orden de la API, y una línea de resumen (decidido por el usuario al aprobar mockups, 2026-11-24; columna Categoría decidida por el usuario, 2026-11-24). La columna Categoría SHALL mostrar el nombre de la categoría (de `GET /api/categorias`) o "Sin categoría" atenuado; si el catálogo no se puede cargar, la clave.
@@ -761,22 +720,22 @@ Antes de llamar a la API, `/reportes` SHALL validar que Desde esté completo y s
 - **THEN** "Exportar PDF" está deshabilitado
 
 ### Requirement: Encabezado del PDF del reporte
-El documento exportado del reporte SHALL empezar con el título "Reporte de productos en órdenes" y una sola línea "AAAA-MM-DD a AAAA-MM-DD · N productos" con el `hasta` efectivo del reporte generado, precedida de "CÓDIGO · Nombre · " cuando se filtró por un producto; sin usuario ni hora.
+El documento exportado del reporte SHALL empezar, según el encabezado común de `exportacion-pdf`, con el título "Reporte de productos en órdenes" y una sola línea "DD-mmm-AA a DD-mmm-AA · N productos" con el `hasta` efectivo del reporte generado, precedida de "CÓDIGO · Nombre · " cuando se filtró por un producto; sin usuario ni hora.
 
 #### Scenario: Encabezado del reporte del mes
 - **GIVEN** un reporte generado del 2026-11-01 al 2026-11-24 con 5 productos
 - **WHEN** el usuario exporta
-- **THEN** el documento empieza con "Reporte de productos en órdenes" y "2026-11-01 a 2026-11-24 · 5 productos"
+- **THEN** el documento empieza con "Reporte de productos en órdenes" y "01-nov-26 a 24-nov-26 · 5 productos"
 
 #### Scenario: Encabezado con Hasta vacío
 - **GIVEN** un reporte generado el 2026-11-24 con Desde `2026-11-01` y Hasta vacío, con 3 productos
 - **WHEN** el usuario exporta
-- **THEN** la línea del encabezado es "2026-11-01 a 2026-11-24 · 3 productos"
+- **THEN** la línea del encabezado es "01-nov-26 a 24-nov-26 · 3 productos"
 
 #### Scenario: Encabezado de un producto
 - **GIVEN** un reporte generado de `A-01 · Tornillo` del 2026-11-01 al 2026-11-24
 - **WHEN** el usuario exporta
-- **THEN** la línea del encabezado es "A-01 · Tornillo · 2026-11-01 a 2026-11-24 · 1 producto"
+- **THEN** la línea del encabezado es "A-01 · Tornillo · 01-nov-26 a 24-nov-26 · 1 producto"
 
 ### Requirement: Filtro por categoría del inventario
 El filtro "Categoría" de `/inventario` SHALL ofrecer "Todas las categorías" (por defecto), cada categoría de `GET /api/categorias` por su nombre y "Sin categoría", y SHALL mostrar, sin llamar a la API, solo los productos activos de la categoría elegida (o sin categoría). Se SHALL combinar con el buscador: una fila se ve solo si cumple ambos criterios. Las filas visibles SHALL conservar el orden de la API.
@@ -1201,22 +1160,3 @@ En `/ordenes`, cada orden con chequeo final SHALL mostrar una fila "Chequeo fina
 - **GIVEN** la orden `OT-0041` sin chequeo final
 - **WHEN** se muestra `/ordenes`
 - **THEN** `OT-0041` no tiene fila "Chequeo final:"
-
-### Requirement: Chequeo final completo en el PDF de una orden
-El PDF de una orden ("Exportar PDF") SHALL incluir, después de "Servicios adicionales" y antes del resumen, la sección "Chequeo final" con los seis ítems de la lista fija en su orden (pedido del usuario, 2026-11-27). Cada ítem hecho SHALL mostrar "[✓]", su nombre, el texto "Hecho" y su precio ("—" si no tiene). Cada ítem no hecho SHALL mostrar "[ ]", su nombre y el texto "No se hizo", sin precio. La marca SHALL leerse por texto y símbolo, también impresa en blanco y negro.
-
-#### Scenario: PDF con chequeo parcial
-- **GIVEN** la orden `OT-0043` con el chequeo "Combustible" a 800000 y "Entrega" sin precio
-- **WHEN** el usuario pulsa "Exportar PDF" en `OT-0043`
-- **THEN** la sección "Chequeo final" lista, en orden, "[✓] Combustible · Hecho · $ 8.000,00", "[ ] Puesta en marcha · No se hizo", "[ ] Check-list y verificación final · No se hizo", "[ ] Prueba en el lago · No se hizo", "[ ] Limpieza de cortesía · No se hizo" y "[✓] Entrega · Hecho · —", antes del resumen
-- **AND** el botón "Editar" no aparece en la hoja
-
-#### Scenario: PDF de una orden sin chequeo
-- **GIVEN** la orden `OT-0041` sin ningún ítem de chequeo marcado
-- **WHEN** el usuario pulsa "Exportar PDF" en `OT-0041`
-- **THEN** la sección "Chequeo final" lista los seis ítems con "[ ]" y "No se hizo"
-
-#### Scenario: Marca legible sin color
-- **GIVEN** la hoja de `OT-0043` impresa en blanco y negro
-- **WHEN** se lee la sección "Chequeo final"
-- **THEN** cada ítem se distingue como hecho o no hecho por su símbolo y su texto, sin depender del color

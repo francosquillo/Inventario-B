@@ -71,29 +71,24 @@ class OrdenesServicioTest(unittest.TestCase):
     def test_sin_innerhtml(self):
         self.assertNotIn("innerHTML", self.js)
 
-    def test_exportar_no_cambia_titulo_ni_linea(self):
-        self.assertIn('titulo: "Orden " + o.numero', self.js)
-        self.assertIn('linea: "Fecha: " + o.fecha + " · " + n', self.js)
+    def test_exportar_imprime_la_hoja_de_la_orden(self):
+        # C-06j (impresion-ordenes: "Exportar PDF de una orden") reemplaza el titulo/linea de C-06c.
+        self.assertIn('titulo: "ORDEN DE SERVICIO"', self.js)
+        self.assertIn('linea: "Orden N°: " + o.numero', self.js)
 
 
 class PdfDeUnaOrdenTest(unittest.TestCase):
     def setUp(self):
         self.js = leer("js", "ordenes.js")
-        self.css = leer("css", "app.css")
-        self.impresion = self.css[self.css.rindex("@media print"):]
+        self.hoja = leer("js", "hoja-orden.js")
 
-    def test_etiqueta_de_impresion_servicio_general(self):
-        self.assertRegex(self.js, r'"lbl-print"[^)]*"Servicio general"')
+    def test_servicio_general_en_la_hoja_con_precio_unico(self):
+        # C-06j (impresion-ordenes: "Servicio general e insumos en la hoja") reemplaza el bloque .chips-srv de C-06g.
+        self.assertIn('"SERVICIO: "', self.hoja)
+        self.assertIn("span", self.hoja)
+        self.assertNotIn("lbl-print", self.js)
 
-    def test_bloque_de_servicio_va_antes_que_la_tabla_y_procesos_despues(self):
-        self.assertRegex(self.impresion, r"\.chips-srv\s*\{[^}]*order\s*:\s*0")
-        self.assertRegex(self.impresion, r"\.chips\s*\{[^}]*order\s*:\s*2")
-
-    def test_nombre_y_chequeos_uno_por_linea_sin_fondo_de_chip(self):
-        self.assertIn(".srv-nombre", self.impresion)
-        self.assertRegex(self.impresion, r"\.chips ul\s*\{[^}]*display\s*:\s*block")
-
-    def test_el_dom_pone_servicio_antes_de_la_tabla_de_componentes(self):
+    def test_el_dom_de_pantalla_pone_servicio_antes_de_la_tabla_de_componentes(self):
         self.assertLess(self.js.index("o.servicio"), self.js.index('"overflow-x-auto"'))
 
     def test_cabecera_con_el_boton_de_servicios_no_sale_en_papel(self):

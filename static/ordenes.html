@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/static/css/tokens.css">
   <link rel="stylesheet" href="/static/css/ui.css">
   <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="stylesheet" href="/static/css/print.css">
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="/static/js/tailwind-config.js"></script>
   <script src="/static/js/validacion.js" defer></script>
@@ -23,10 +24,13 @@
   <script src="/static/js/servicios.js" defer></script>
   <script src="/static/js/orden-form.js" defer></script>
   <script src="/static/js/servicios-admin.js" defer></script>
+  <script src="/static/js/formato.js" defer></script>
+  <script src="/static/js/hoja-orden.js" defer></script>
   <script src="/static/js/ordenes.js" defer></script>
 </head>
 <body>
   <header id="print-head" class="print-only" aria-hidden="true"></header>
+  <div id="hoja-orden" class="print-only" aria-hidden="true"></div>
   <header class="bg-surface border-b border-line no-print">
     <div class="mx-auto max-w-5xl px-4 flex flex-wrap items-center gap-x-6">
       <p class="h-14 flex items-center text-lg font-bold">Inventario</p>

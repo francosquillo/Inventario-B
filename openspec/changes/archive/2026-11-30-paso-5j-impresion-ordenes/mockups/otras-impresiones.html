@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Otras impresiones — maqueta C-06j</title>
+<link rel="stylesheet" href="../../../../design-system/tokens.css">
+<link rel="stylesheet" href="assets/print-mockup.css?v=3">
+</head>
+<body>
+<div class="mk-bar" role="region" aria-label="Controles de la maqueta"><div class="mk-bar-in">
+  <span class="mk-tag">Maqueta C-06j</span>
+  <p class="mk-desc">Estilo de impresión común aplicado a las otras salidas (botón "Exportar PDF" sin cambios). I1: inventario completo agrupado por categoría (fila gris por categoría, orden alfabético, "Sin categoría" al final, sin columna Categoría; decisión del usuario 2026-11-30). I2: con filtro de categoría (un solo grupo). R1: reporte de productos en órdenes (mismo contenido). Cambian también encabezado ("Inventario" + título + línea a la derecha), fecha DD-mmm-AA y tabla con encabezado gris. Sin leyendas de IVA.</p>
+</div></div>
+
+<p class="mk-label">I1 · inventario completo, agrupado por categoría (Exportar PDF en /inventario)</p>
+<div class="sheet-frame">
+<article class="sheet list" aria-label="PDF del inventario">
+  <header class="ph">
+    <span class="ph-brand">Inventario</span>
+    <h1 class="ph-title">Inventario</h1>
+    <p class="ph-meta">8 productos · 24-nov-26</p>
+  </header>
+  <table class="pt">
+    <colgroup><col class="col-cod"><col><col class="col-num"></colgroup>
+    <thead><tr><th>Código</th><th>Nombre</th><th>Stock</th></tr></thead>
+    <tbody>
+      <tr class="sec"><td colspan="3">Aceite</td></tr>
+      <tr><td class="mono">9013</td><td>Aceite Motor x Galón</td><td class="r">12</td></tr>
+      <tr><td class="mono">9040</td><td>Aceite de pata x litro</td><td class="r"><strong>0 (sin stock)</strong></td></tr>
+      <tr><td class="mono">9041</td><td>Aceite 2T x litro</td><td class="r">7</td></tr>
+    </tbody>
+    <tbody>
+      <tr class="sec"><td colspan="3">Filtros</td></tr>
+      <tr><td class="mono">9021</td><td>Filtro de aceite</td><td class="r">5</td></tr>
+      <tr><td class="mono">9034</td><td>Filtro de combustible RAMA</td><td class="r">3</td></tr>
+    </tbody>
+    <tbody>
+      <tr class="sec"><td colspan="3">Repuestos</td></tr>
+      <tr><td class="mono">9055</td><td>Ánodo de zinc</td><td class="r">4</td></tr>
+    </tbody>
+    <tbody>
+      <tr class="sec"><td colspan="3">Sin categoría</td></tr>
+      <tr><td class="mono">A-01</td><td>Tornillo</td><td class="r">40</td></tr>
+      <tr><td class="mono">D-07</td><td>Tuerca</td><td class="r">25</td></tr>
+    </tbody>
+  </table>
+</article>
+</div>
+
+<p class="mk-label">I2 · inventario filtrado por categoría "Aceite" (un solo grupo)</p>
+<div class="sheet-frame">
+<article class="sheet list" aria-label="PDF del inventario filtrado">
+  <header class="ph">
+    <span class="ph-brand">Inventario</span>
+    <h1 class="ph-title">Inventario</h1>
+    <p class="ph-meta">Aceite · 3 productos · 24-nov-26</p>
+  </header>
+  <table class="pt">
+    <colgroup><col class="col-cod"><col><col class="col-num"></colgroup>
+    <thead><tr><th>Código</th><th>Nombre</th><th>Stock</th></tr></thead>
+    <tbody>
+      <tr class="sec"><td colspan="3">Aceite</td></tr>
+      <tr><td class="mono">9013</td><td>Aceite Motor x Galón</td><td class="r">12</td></tr>
+      <tr><td class="mono">9040</td><td>Aceite de pata x litro</td><td class="r"><strong>0 (sin stock)</strong></td></tr>
+      <tr><td class="mono">9041</td><td>Aceite 2T x litro</td><td class="r">7</td></tr>
+    </tbody>
+  </table>
+</article>
+</div>
+
+<p class="mk-label">R1 · reporte de productos en órdenes (Exportar PDF en /reportes)</p>
+<div class="sheet-frame">
+<article class="sheet list" aria-label="PDF del reporte">
+  <header class="ph">
+    <span class="ph-brand">Inventario</span>
+    <h1 class="ph-title">Reporte de productos en órdenes</h1>
+    <p class="ph-meta">01-nov-26 a 24-nov-26 · 5 productos</p>
+  </header>
+  <table class="pt">
+    <colgroup><col class="col-cod"><col><col style="width:34mm"><col class="col-num"><col class="col-num"></colgroup>
+    <thead><tr><th>Código</th><th>Nombre</th><th>Categoría</th><th>Cantidad</th><th>Órdenes</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">9013</td><td>Aceite Motor x Galón</td><td>Aceite</td><td class="r">9</td><td class="r">7</td></tr>
+      <tr><td class="mono">9021</td><td>Filtro de aceite</td><td>Filtros</td><td class="r">6</td><td class="r">6</td></tr>
+      <tr><td class="mono">9034</td><td>Filtro de combustible RAMA</td><td>Filtros</td><td class="r">4</td><td class="r">4</td></tr>
+      <tr><td class="mono">9055</td><td>Ánodo de zinc <span class="muted">(dado de baja)</span></td><td>Repuestos</td><td class="r">3</td><td class="r">2</td></tr>
+      <tr><td class="mono">A-01</td><td>Tornillo</td><td class="muted">Sin categoría</td><td class="r">2</td><td class="r">1</td></tr>
+    </tbody>
+  </table>
+</article>
+</div>
+</body>
+</html>

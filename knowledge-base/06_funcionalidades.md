@@ -184,9 +184,9 @@ Organizadas por épica y por historia de usuario (US-NNN). El campo "Paso" mapea
 
 **Criterios de aceptación**:
 - [ ] "Exportar PDF" abre el diálogo de impresión del navegador (el usuario elige "Guardar como PDF"); no hay endpoint ni dependencia de PDF en el servidor.
-- [ ] PDF de inventario: solo las filas visibles (respeta la búsqueda), encabezado "Inventario" y "N productos · YYYY-MM-DD".
-- [ ] Cada orden tiene su botón "Exportar PDF" (no hay exportación de la lista completa); encabezado "Orden OT-XXXX" y "Fecha: YYYY-MM-DD · N componentes".
-- [ ] Página clara, sin controles ni columna de acciones; stock 0 se imprime "0 (sin stock)"; los encabezados de tabla se repiten en cada página.
+- [ ] PDF de inventario: solo las filas visibles (respeta la búsqueda y el filtro de categoría), agrupadas por categoría en orden alfabético con "Sin categoría" al final (C-06j), encabezado "Inventario" y "N productos · DD-mmm-AA"; el nombre de archivo sigue en `AAAA-MM-DD`.
+- [ ] Cada orden tiene su botón "Exportar PDF" (no hay exportación de la lista completa); desde C-06j imprime la hoja "ORDEN DE SERVICIO" de US-021 (reemplaza el encabezado "Orden OT-XXXX" anterior).
+- [ ] Página clara, sin controles ni columna de acciones; stock 0 se imprime "0 (sin stock)"; los encabezados de tabla se repiten en cada página. Desde C-06j todas las impresiones (inventario, reporte y orden) usan el mismo estilo común A4 en blanco y negro (`static/css/print.css`), con encabezado "Inventario" y los importes y fechas de `static/js/formato.js` (`$ 73.800,0`, `20-nov-26`). El botón sigue diciendo "Exportar PDF".
 - [ ] La lógica vive en el módulo reutilizable `static/js/exportar.js` (lo reutilizará C-06d).
 
 ### US-014 — Reporte de productos usados en órdenes por rango de fechas
@@ -300,6 +300,33 @@ Organizadas por épica y por historia de usuario (US-NNN). El campo "Paso" mapea
 - [ ] Precios y datos se guardan junto con la orden y el descuento de stock en la misma transacción (todo o nada).
 
 **Reglas relacionadas**: RN-OR-24, RN-OR-25, RN-OR-26
+
+### US-020 — Chequeo final de la orden
+**Como** usuario
+**Quiero** marcar en cada orden los seis ítems fijos del chequeo final (Combustible, Puesta en marcha, Check-list y verificación final, Prueba en el lago, Limpieza de cortesía y Entrega) con un precio opcional por cada ítem hecho
+**Para** dejar constancia de qué se hizo y cuánto cuesta
+
+**Paso**: 5i (C-06i)
+
+**Criterios de aceptación**:
+- [ ] Los seis ítems son fijos, siempre visibles en la edición de la orden, cada uno con su casilla y un precio opcional.
+- [ ] Un ítem hecho (casilla marcada) puede guardar su precio; un ítem no hecho no guarda precio.
+- [ ] La hoja impresa (US-021) lista siempre los seis ítems con "SI" o "NO" (formato de C-06j, que reemplaza el "[✓] Hecho" / "[ ] No se hizo" de C-06i).
+
+### US-021 — Hoja de orden de servicio impresa
+**Como** usuario
+**Quiero** imprimir o guardar como PDF cada orden con el formato de "Orden de servicio" del taller
+**Para** entregarle al cliente el detalle del trabajo, insumos, precios y chequeo
+
+**Paso**: 5j (C-06j; solo presentación, sin cambios en el servidor)
+
+**Criterios de aceptación**:
+- [ ] La hoja empieza con "Inventario", el título "ORDEN DE SERVICIO" y "Orden N°: OT-XXXX"; debajo, Cliente, Celular, Casco, Motor y Tráiler a la izquierda y Fecha, Ingreso y Egreso a la derecha, cada uno con su etiqueta (vacíos en blanco). No se imprime el usuario creador.
+- [ ] La tabla tiene las columnas N° · Descripción · SI/NO · Servicio · Cant. · Insumo · Código, con las secciones "SERVICIO: <nombre>" (chequeos numerados y un único precio), "INSUMOS", "SERVICIOS ADICIONALES" (solo si hay; sus precios en Servicio) y "CHEQUEO FINAL" (seis ítems con "SI" o "NO", US-020).
+- [ ] Al final, filas "SUBTOTAL" y "TOTAL" con los valores que devuelve la API (sin recalcular en el navegador).
+- [ ] Importes como "$ 73.800,0" y fechas como "20-nov-26" (formato de documentos impresos); "—" para importes vacíos.
+- [ ] Leyendas fijas bajo el total: "PRECIOS DE INSUMOS IVA INCLUIDO", "PRECIOS DE MANO DE OBRA IVA INCLUIDO" y las tres notas "****" (filtro RAMA, filtros de combustible y aceite de pata). No aparecen en el inventario ni en el reporte.
+- [ ] A4, blanco y negro, sin controles de la app; el encabezado de columnas se repite por página. Exportar no llama a la API.
 
 ## Épica 4: Web y despliegue
 
