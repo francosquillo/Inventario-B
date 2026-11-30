@@ -173,6 +173,15 @@ CHECK de coherencia: `((tipo = 'ajuste') = (stock_anterior IS NOT NULL)) AND ((t
 - Tipos en Postgres (C-07): ids `bigint generated always as identity` (nunca se reutilizan); instantes como `timestamptz`, que se devuelven con offset `-03:00`; fechas de negocio como `date` o `YYYY-MM-DD`; booleanos como `boolean`.
 - Seguridad (C-07, DD-05): las 13 tablas tienen RLS habilitado **sin políticas**, por lo que la clave pública (`anon`/`authenticated`) no ve ni modifica filas; los privilegios de tabla, secuencia y función quedan revocados a `anon`, `authenticated` y `PUBLIC`, y las funciones RPC son `security invoker` con `EXECUTE` solo para `service_role`.
 
+## Migración de datos (C-07b, 2026-11-30)
+
+- Herramienta de operador `inventario/herramientas/migrar_a_supabase.py` (no es CLI de usuario): `--origen <ruta>` obligatorio, `--simular` sin escribir. Lee `dev-local.db` (o su copia) en solo lectura y valida cada fila contra las restricciones de Postgres antes de escribir.
+- Copia todo o nada en una sola transacción mediante `supabase/importacion.sql` (RPC `importar_datos` y `resumen_datos`, `security invoker`, `search_path = ''`, `EXECUTE` solo para `service_role`). Los ids se conservan y las secuencias se ajustan al máximo copiado.
+- Destino vacío obligatorio: sin opción de reemplazo; un destino con datos se resuelve recreando el proyecto.
+- `created_at` legado (UTC sin offset) se convierte a `-03:00`; las fechas con offset se conservan.
+- Esquema `esquema_version` cambiado de `immutable` a `stable`: PostgREST cacheaba un plan genérico que saltaba el chequeo de `EXECUTE` para `anon`.
+- Ejecutada en producción el 2026-11-30 (manual, por el usuario). Cierre hecho el mismo día: `importar_datos` borrada, `update` sobre secuencias revocado a `service_role` y clave de migración revocada (tarea 5.5 de C-07b).
+
 ## Seed data inicial
 
 - Un usuario `admin` con contraseña hasheada (PBKDF2 + salt). La contraseña inicial NO se hardcodea: proviene de `ADMIN_DEFAULT_PASSWORD` (ver DD-07).

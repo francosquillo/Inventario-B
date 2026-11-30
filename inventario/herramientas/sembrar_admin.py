@@ -42,18 +42,25 @@ def main(argv=None, usuarios=None):
     if usuarios is None:
         from inventario.repositories.supabase_repo import (
             SupabaseUsuarioRepository,
+            cerrar_cliente,
             crear_cliente,
             verificar_esquema,
         )
 
         cliente = crear_cliente(config.supabase_url(), config.supabase_key())
         try:
-            verificar_esquema(cliente)
-        except RuntimeError as exc:
-            print(str(exc), file=sys.stderr)
-            return 2
-        usuarios = SupabaseUsuarioRepository(cliente)
+            try:
+                verificar_esquema(cliente)
+            except RuntimeError as exc:
+                print(str(exc), file=sys.stderr)
+                return 2
+            return _sembrar(SupabaseUsuarioRepository(cliente))
+        finally:
+            cerrar_cliente(cliente)
+    return _sembrar(usuarios)
 
+
+def _sembrar(usuarios):
     if usuarios.obtener_por_username(ADMIN_USERNAME) is not None:
         print(f"El usuario '{ADMIN_USERNAME}' ya existe: no se cambió nada.")
         return 0

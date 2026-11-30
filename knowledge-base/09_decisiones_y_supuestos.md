@@ -87,6 +87,12 @@
 **Justificación**: control incremental y trazabilidad.
 **Trade-offs aceptados**: ritmo más lento.
 
+### DD-13 — Migración única de datos reales por RPC temporal y copia todo o nada (C-07b, 2026-11-30)
+**Contexto**: los datos reales viven en `dev-local.db` y deben llegar a Supabase de producción sin pérdidas, sin duplicados y sin cambios parciales.
+**Decisión**: herramienta de operador de un solo uso con origen en solo lectura, validación previa, simulación, destino vacío obligatorio y copia en una transacción mediante la RPC temporal `importar_datos` (`supabase/importacion.sql`), que se elimina después de migrar. La ejecución real la hace el usuario; los agentes nunca conectan a producción. La clave de la migración es exclusiva y se revoca al terminar. Sin partición de la copia: si supera el tope de 5 MB se aborta.
+**Aclaración**: las herramientas de operador (`herramientas/`, como `migrar_a_supabase.py` y `sembrar_admin.py`) no son una CLI de usuario final; la interfaz de uso sigue siendo la web y la API (ver DD-12 y la aclaración de C-07).
+**Estado**: implementado y ejecutado en producción el 2026-11-30; limpieza final (tarea 5.5) pendiente de confirmar.
+
 ## Supuestos inferidos
 
 ### SU-01 — Hoy se usan planillas o papel

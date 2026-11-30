@@ -5,6 +5,7 @@ del entorno o del `.env` local, SIN cargar el resto del `.env` en el entorno del
 imprime ni se loguea ningun valor. Sin credenciales los tests se omiten con un motivo explicito
 (en verify un skip es bloqueante). Lo reutiliza C-07b para los tests de migracion.
 """
+import atexit
 import os
 import unittest
 from pathlib import Path
@@ -77,5 +78,6 @@ def cliente_reiniciado():
     """Cliente compartido por proceso con las 13 tablas vacias y los catalogos iniciales."""
     if "cliente" not in _cache:
         _cache["cliente"] = cliente_de_prueba()
+        atexit.register(_cache["cliente"].postgrest.aclose)  # sin sockets TLS colgados al salir
     _cache["cliente"].rpc("_test_reiniciar").execute()
     return _cache["cliente"]

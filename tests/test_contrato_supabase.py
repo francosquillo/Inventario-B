@@ -227,6 +227,7 @@ class AccesoConClavePublicaTest(unittest.TestCase):
         self.usuario = self.repos.usuarios.crear("operario", "hash-secreto", "salt-secreto")
         self.repos.stock.dar_de_alta("P-1", "Pieza", 5, self.usuario.id, AHORA)
         self.publico = sp.cliente_de_prueba(sp.anon_key_de_prueba())
+        self.addCleanup(self.publico.postgrest.aclose)
 
     def test_no_lee_ninguna_tabla(self):
         for tabla in ("usuarios", "productos", "ordenes", "movimientos", "categorias"):

@@ -17,7 +17,7 @@ Tipo de sistema: `web_app` (arranca como backend API local en Fase 1, sin CLI, y
 
 Las dependencias se declaran en `requirements.txt` (runtime) y `requirements-dev.txt` (test) desde el Paso 1; el cliente `supabase` se agrega en el Paso 6 y las versiones exactas se fijan en el Paso 7.
 
-Estado del backend Supabase (C-07, archivado 2026-11-30): esquema de 13 tablas con RLS habilitado sin políticas, RPC `security invoker` ejecutables solo por `service_role` y selector `INVENTARIO_BACKEND`, verificados contra un proyecto de prueba. La migración de los datos reales de `dev-local.db` queda en C-07b (Paso 6b).
+Estado del backend Supabase (C-07, archivado 2026-11-30): esquema de 13 tablas con RLS habilitado sin políticas, RPC `security invoker` ejecutables solo por `service_role` y selector `INVENTARIO_BACKEND`, verificados contra un proyecto de prueba. La migración de los datos reales de `dev-local.db` se completó en C-07b (Paso 6b, archivado 2026-11-30).
 
 ## Arquitectura general
 

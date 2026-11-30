@@ -121,14 +121,19 @@ def crear_app(
             # Import diferido: con backend sqlite el paquete `supabase` no hace falta.
             from inventario.repositories.supabase_repo import (
                 FUNCION_VERSION,
+                cerrar_cliente,
                 crear_cliente,
                 verificar_esquema,
             )
 
             cliente = crear_cliente(supabase_url, supabase_key)
-            verificar_esquema(cliente, funcion_version or FUNCION_VERSION)
-            app.state.repositorios = repositorios_supabase(cliente)
-            yield
+            try:
+                verificar_esquema(cliente, funcion_version or FUNCION_VERSION)
+                app.state.cliente_supabase = cliente
+                app.state.repositorios = repositorios_supabase(cliente)
+                yield
+            finally:
+                cerrar_cliente(cliente)  # cierra la sesion HTTP (sin sockets TLS colgados)
             return
         generada = inicializar_base(ruta_db, password_admin)
         if generada is not None:

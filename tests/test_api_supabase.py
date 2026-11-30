@@ -1,6 +1,8 @@
 """La API con backend `supabase` contra el proyecto Supabase DE PRUEBA (C-07a, 8.3)."""
 import logging
+import tempfile
 import unittest
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 
@@ -124,6 +126,24 @@ class RecorridoSupabaseTest(unittest.TestCase):
             self.assertIn(r.status_code, (404, 409, 422))
             self.assertNotIn(sp.key_de_prueba(), r.text)
             self.assertNotIn(sp.url_de_prueba(), r.text)
+
+    def test_no_crea_ni_abre_el_archivo_sqlite(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ruta = Path(tmp) / "no-debe-existir.db"
+            app = _crear_app(ruta_db=str(ruta))
+            with TestClient(app) as client:
+                r = client.post("/api/login", json={"username": "admin", "password": PASSWORD_ADMIN_TEST})
+                self.assertEqual(r.status_code, 200)
+                self.assertEqual(client.get("/api/inventario").status_code, 200)
+            self.assertFalse(ruta.exists())
+            self.assertEqual(list(Path(tmp).iterdir()), [])
+
+    def test_al_apagar_la_app_se_cierra_la_sesion_http_del_cliente(self):
+        app = _crear_app()
+        with TestClient(app):
+            cliente = app.state.cliente_supabase
+            self.assertFalse(cliente.postgrest.session.is_closed)
+        self.assertTrue(cliente.postgrest.session.is_closed)
 
     def test_el_login_con_clave_incorrecta_es_401(self):
         r = self.client.post("/api/login", json={"username": "admin", "password": "otra"})

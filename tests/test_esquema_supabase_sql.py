@@ -89,6 +89,16 @@ class FuncionesTest(unittest.TestCase):
                 )
         self.assertNotRegex(sql, re.compile(r"grant [^;]*\bto\b[^;]*\b(anon|authenticated|public)\b", re.I))
 
+    def test_funciones_sin_parametros_no_son_immutable(self):
+        # Una funcion immutable sin argumentos se precalcula al planificar: el plan generico que
+        # PostgREST cachea por conexion ya no la invoca y el permiso EXECUTE no se vuelve a
+        # chequear, asi anon la "ejecuta" tras un llamado de service_role (C-07b, 4.4).
+        for cuerpo in _funciones(SCHEMA):
+            m = re.match(r"create (?:or replace )?function\s+public\.(\w+)\(\s*\)", cuerpo, re.I)
+            if m:
+                with self.subTest(funcion=m.group(1)):
+                    self.assertNotRegex(cuerpo, re.compile(r"\bimmutable\b", re.I))
+
     def test_reset_de_pruebas_es_una_funcion_con_search_path_vacio(self):
         funciones = _funciones(RESET)
         self.assertEqual(len(funciones), 1)

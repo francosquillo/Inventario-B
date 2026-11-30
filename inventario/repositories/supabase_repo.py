@@ -91,6 +91,11 @@ def crear_cliente(url, key):
     return create_client(url, key)
 
 
+def cerrar_cliente(cliente):
+    """Cierra la sesion HTTP (conexiones TLS) del cliente."""
+    cliente.postgrest.aclose()
+
+
 def verificar_esquema(cliente, funcion=FUNCION_VERSION):
     """Falla con un mensaje SIN secretos si la base no responde o no tiene el esquema esperado."""
     try:

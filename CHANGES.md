@@ -431,7 +431,7 @@ C-01 → C-02 → C-03 → C-04 → C-05 → C-06 → C-06b → C-06c → C-06d 
   - `knowledge-base/10_preguntas_abiertas.md`
 
 ### [C-07b] `paso-6b-migracion-datos-supabase`
-- **Estado**: `[ ]` pendiente
+- **Estado**: `[x]` archivado (2026-11-30). Migración real a producción ejecutada por el usuario (2026-11-30): usuarios 1, categorias 6, productos 55, procesos 3, servicios_generales 1, servicio_chequeos 8, ordenes 0, movimientos 52, stock total 184; verificación coincidente. Cierre 5.5 hecho (2026-11-30): `importar_datos` borrada, revoke de secuencias aplicado y clave de migración revocada.
 - **Scope**:
   - Herramienta de operador de un solo uso `python -m inventario.herramientas.migrar_a_supabase --origen <ruta>` (origen obligatorio, sin default; la base real es `dev-local.db`, sin los backups `.bak-*`)
   - Origen abierto en solo lectura y con verificación de esquema vigente; validación previa contra las restricciones de Postgres (unicidad `lower()` vs `NOCASE`, `created_at` legado en UTC → `-03:00`, fechas no interpretables, NUL, FK)

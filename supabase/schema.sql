@@ -189,8 +189,10 @@ from servicio,
 -- detail = json con los datos. Todas security invoker, search_path vacio.
 -- ---------------------------------------------------------------------------------------------
 
+-- `stable`, no `immutable`: una immutable sin argumentos se precalcula en el plan cacheado y el
+-- permiso EXECUTE deja de chequearse para anon (C-07b).
 create function public.esquema_version() returns integer
-language sql immutable set search_path = ''
+language sql stable set search_path = ''
 as $$ select 1 $$;
 
 -- Entero estricto: acepta null o un numero JSON sin parte decimal; un texto ("10") o un decimal
