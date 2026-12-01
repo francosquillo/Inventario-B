@@ -39,12 +39,13 @@ C-01 paso-1-base-cli
                           └── C-06h2 paso-5h2-filtro-categoria-stock
                           └── C-06i paso-5i-modificar-ordenes-checkeo
                           └── C-06j paso-5j-impresion-ordenes
+                          └── C-06k paso-5k-buscador-editar-stock  (se ejecuta después de C-07b)
                                └── C-07 paso-6-migracion-supabase
                                     └── C-07b paso-6b-migracion-datos-supabase
                                          └── C-08 paso-7-despliegue-vercel
 ```
 
-> Los sub-changes de C-06 (C-06b..C-06j) van en la misma columna pero se ejecutan **en secuencia**: cada uno depende del anterior (ver "Dependencias" de cada change). C-07 depende de C-06j; C-07b depende de C-07; C-08 depende de C-07b.
+> Los sub-changes de C-06 (C-06b..C-06j) van en la misma columna pero se ejecutan **en secuencia**: cada uno depende del anterior (ver "Dependencias" de cada change). C-07 depende de C-06j; C-07b depende de C-07; C-06k depende de C-07b; C-08 depende de C-06k.
 
 ### Paralelismo por fase
 
@@ -56,15 +57,16 @@ GATE 0: (inicio)
 GATE 1..7: cada change archivado desbloquea únicamente el siguiente (sin fork).
 ```
 
-### Camino crítico (19 changes — mínimo irreducible)
+### Camino crítico (20 changes — mínimo irreducible)
 
-C-01 → C-02 → C-03 → C-04 → C-05 → C-06 → C-06b → C-06c → C-06d → C-06e → C-06f → C-06g → C-06h → C-06h2 → C-06i → C-06j → C-07 → C-07b → C-08
+C-01 → C-02 → C-03 → C-04 → C-05 → C-06 → C-06b → C-06c → C-06d → C-06e → C-06f → C-06g → C-06h → C-06h2 → C-06i → C-06j → C-07 → C-07b → C-06k → C-08
 
 > C-06b (`paso-5b-fixes-menores`) es un change intermedio agregado el 2026-11-20 a pedido del usuario, entre C-06 y C-07.
 > C-06c..C-06f son changes intermedios agregados el 2026-11-24 a pedido del usuario, antes de C-07, ordenados de más simple a más complejo: los dos primeros no tocan el esquema; los dos últimos agregan tablas/columnas con migración.
 > C-06g..C-06j son changes intermedios agregados el 2026-11-26 a pedido del usuario, antes de C-07, ordenados de más simple a más complejo **respetando dependencias**: C-06j (impresión) es el más chico en código pero va último porque el formato impreso necesita los campos que agregan C-06h (precios, cliente, embarcación, fechas) y C-06i (checkeo final); hacerlo antes obligaría a rehacerlo.
 > C-06h2 (`paso-5h2-filtro-categoria-stock`) se agregó el 2026-11-27 a pedido del usuario, después de C-06h (decisión explícita: primero los precios). Solo frontend.
 > C-07b (`paso-6b-migracion-datos-supabase`) se separó de C-07 el 2026-11-30 a pedido del usuario (Q1 del propose de C-07): C-07 entrega el backend Supabase (esquema, RPC, repositorios, selector, seed) y C-07b la migración única de los datos reales de `dev-local.db` a la base Supabase de producción.
+> C-06k (`paso-5k-buscador-editar-stock`) se agregó el 2026-12-01 a pedido del usuario como sub-change de C-06. Como C-07 y C-07b ya estaban archivados, se ejecuta después de C-07b y antes de C-08. Solo frontend: funciona igual con `INVENTARIO_BACKEND=sqlite` y `supabase`.
 
 ### Plan óptimo con 3 agentes
 
@@ -88,6 +90,7 @@ C-01 → C-02 → C-03 → C-04 → C-05 → C-06 → C-06b → C-06c → C-06d 
 | 6j | C-06j (mockups + apply) | — | — |
 | 7 | C-07 | — | — |
 | 7b | C-07b | — | — |
+| 7c | C-06k (mockups + apply) | — | — |
 | 8 | C-08 | — | — |
 
 ---
@@ -395,6 +398,24 @@ C-01 → C-02 → C-03 → C-04 → C-05 → C-06 → C-06b → C-06c → C-06d 
   - `openspec/changes/archive/` de C-06c (PDF de órdenes)
   - `design-system/README.md`
 
+### [C-06k] `paso-5k-buscador-editar-stock`
+> Change chico agregado el 2026-12-01 (pedido del usuario). Se ejecuta después de C-07b (C-07 y C-07b ya archivados) y antes de C-08. Solo frontend: sin cambios de esquema ni de API.
+- **Estado**: `[x]` archivado (2026-12-01)
+- **Scope**:
+  - **Cambio visual**: política `system-and-mockups`. Mockups (solo los necesarios) aprobados ANTES de `apply`
+  - **Buscador en "Modificar stock"**: barra de búsqueda por **código o nombre** que acota el selector de producto de la línea, combinable con el filtro por categoría de C-06h2. Definir en propose si va por línea o una para todo el modal, y qué pasa con el producto elegido que deja de coincidir
+  - **Botón lápiz por producto**: en cada fila del inventario, un botón con ícono de lápiz al lado de "Eliminar" que abre el modal "Modificar stock" con una línea ya cargada con ese producto. Con `aria-label` (p. ej. "Modificar stock de <nombre>"), sin depender solo del ícono
+  - Reutilizar `Busqueda` (filtro por código/nombre de C-06c, `porCategoria`, `productoSigueVisible`) sin duplicar lógica; ícono inline (SVG local), sin librerías nuevas
+  - Al archivar: actualizar KB 06 y 07
+- **Test runner**: `unittest` (guardas estáticas de frontend) + Node para la lógica JS pura (Strict TDD)
+- **Dependencias**: `C-07b`
+- **Governance**: BAJO (solo presentación, sin cambios de datos)
+- **Leer antes**:
+  - `knowledge-base/06_funcionalidades.md` §US-005 (modificar stock)
+  - `openspec/changes/archive/` de C-06c (buscador) y C-06h2 (filtro por categoría en "Modificar stock")
+  - `static/js/busqueda.js`, `static/js/inventario.js`, `static/index.html` (`#modal-modificar`, `#tpl-mline`)
+  - `design-system/README.md` (Revision 2)
+
 ---
 
 ## FASE 3 — Supabase
@@ -462,7 +483,7 @@ C-01 → C-02 → C-03 → C-04 → C-05 → C-06 → C-06b → C-06c → C-06d 
   - README con guía: Supabase, `schema.sql`, seed admin, GitHub, Vercel, variables de entorno, verificación (US-011)
   - Tests `unittest`: smoke del entrypoint, ausencia de secretos hardcodeados, presencia de variables en `.env.example`
 - **Test runner**: `unittest` + `TestClient` (Strict TDD)
-- **Dependencias**: `C-07b`
+- **Dependencias**: `C-06k`
 - **Governance**: ALTO (configuración de despliegue y secretos)
 - **Leer antes**:
   - `knowledge-base/11_plan_de_pasos_y_despliegue.md`
@@ -493,6 +514,7 @@ C-01 → C-02 → C-03 → C-04 → C-05 → C-06 → C-06b → C-06c → C-06d 
 | C-06j | paso-5j-impresion-ordenes | 2 | C-06i | BAJO/MEDIO |
 | C-07 | paso-6-migracion-supabase | 3 | C-06j | CRITICO |
 | C-07b | paso-6b-migracion-datos-supabase | 3 | C-07 | CRITICO |
-| C-08 | paso-7-despliegue-vercel (antes paso-6-despliegue-vercel) | 4 | C-07b | ALTO |
+| C-06k | paso-5k-buscador-editar-stock | 2 | C-07b | BAJO |
+| C-08 | paso-7-despliegue-vercel (antes paso-6-despliegue-vercel) | 4 | C-06k | ALTO |
 
 Primer change recomendado: `C-01` (`paso-1-base-cli`).

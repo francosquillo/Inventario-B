@@ -305,3 +305,44 @@ class FiltroModificarStockTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(NODE, "Node no esta instalado")
+class FiltrarConElegidoTest(unittest.TestCase):
+    """C-06k: el producto elegido de la linea sigue en la lista aunque no coincida con el texto."""
+
+    def con_elegido(self, texto, categoria, elegido, productos=None):
+        r = ejecutar([["filtrarConElegido", [productos or CATALOGO, texto, categoria, elegido]]])[0]
+        return codigos(r)
+
+    def test_sin_elegido_equivale_a_filtrar(self):
+        self.assertEqual(self.con_elegido("tornillo", "", ""), filtrar("tornillo"))
+        self.assertEqual(self.con_elegido("tornillo", "", None), ["A-01", "A-02"])
+
+    def test_elegido_que_coincide_aparece_una_sola_vez(self):
+        self.assertEqual(self.con_elegido("tornillo", "", "A-01"), ["A-01", "A-02"])
+
+    def test_elegido_que_no_coincide_se_agrega_en_su_posicion_original(self):
+        self.assertEqual(self.con_elegido("tornillo", "", "C-03"), ["A-01", "A-02", "C-03"])
+        self.assertEqual(self.con_elegido("tuerca", "", "A-02"), ["A-02", "B-10"])
+
+    def test_elegido_fuera_de_la_categoria_no_se_agrega(self):
+        prods = [
+            {"codigo": "A-01", "nombre": "Tornillo M8", "categoria": "motor"},
+            {"codigo": "B-10", "nombre": "Tuerca M8", "categoria": "frenos"},
+        ]
+        self.assertEqual(self.con_elegido("tornillo", "motor", "B-10", prods), ["A-01"])
+        self.assertEqual(self.con_elegido("tornillo", "frenos", "A-01", prods), [])
+
+    def test_elegido_inexistente_se_ignora(self):
+        self.assertEqual(self.con_elegido("tornillo", "", "ZZ-99"), ["A-01", "A-02"])
+
+    def test_texto_vacio_con_categoria_equivale_a_por_categoria(self):
+        prods = [
+            {"codigo": "A-01", "nombre": "Tornillo", "categoria": "motor"},
+            {"codigo": "B-10", "nombre": "Tuerca", "categoria": "frenos"},
+        ]
+        self.assertEqual(self.con_elegido("", "frenos", "", prods), ["B-10"])
+
+    def test_dados_de_baja_con_tildes(self):
+        self.assertEqual(self.con_elegido("TORICA", "", ""), ["D-04"])

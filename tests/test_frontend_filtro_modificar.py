@@ -60,8 +60,9 @@ class LogicaFiltroTest(unittest.TestCase):
         self.alcambiar = seccion(self.js, "function alCambiarLineaMod(", "function actualizarLineaMod")
 
     def test_llenar_select_filtra_ambos_grupos(self):
-        self.assertIn("Busqueda.porCategoria(productos, categoria)", self.llenar)
-        self.assertIn("Busqueda.porCategoria(inactivos, categoria)", self.llenar)
+        # C-06k: filtrarConElegido aplica porCategoria y ademas la busqueda por texto.
+        self.assertIn("Busqueda.filtrarConElegido(productos, texto, categoria", self.llenar)
+        self.assertIn("Busqueda.filtrarConElegido(inactivos, texto, categoria", self.llenar)
         self.assertIn("Busqueda.productoSigueVisible(", self.llenar)
         self.assertIn("productos.concat(inactivos)", self.llenar)
 

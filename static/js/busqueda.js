@@ -34,6 +34,18 @@
     });
   }
 
+  // Modificar stock (C-06k): como filtrar, pero el producto ya elegido en la linea (por codigo) se conserva
+  // aunque no coincida con el texto, en su posicion original; no se agrega si queda fuera de la categoria.
+  function filtrarConElegido(productos, texto, categoria, elegido) {
+    var enCategoria = porCategoria(productos, categoria);
+    var q = normalizar(texto);
+    return enCategoria.filter(function (p) {
+      if (elegido && p.codigo === elegido) return true;
+      if (q === "") return true;
+      return normalizar(p.codigo).indexOf(q) !== -1 || normalizar(p.nombre).indexOf(q) !== -1;
+    });
+  }
+
   // Cartel de "sin coincidencias": busqueda, categoria o ambas (nombreCategoria ya es el nombre a mostrar).
   function mensajeSinCoincidencias(texto, nombreCategoria) {
     var t = String(texto == null ? "" : texto).trim();
@@ -99,6 +111,7 @@
     normalizar: normalizar,
     porCategoria: porCategoria,
     filtrar: filtrar,
+    filtrarConElegido: filtrarConElegido,
     conteo: conteo,
     mensajeSinCoincidencias: mensajeSinCoincidencias,
     nombreCategoria: nombreCategoria,

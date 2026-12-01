@@ -74,9 +74,9 @@ Cargá la skill correspondiente al contexto ANTES de escribir código.
 
 El plan de implementación completo está en [CHANGES.md](CHANGES.md). Resumen:
 
-- **Total**: 19 changes (C-01..C-08 más C-06b..C-06j, C-06h2 y C-07b), estrictamente secuenciales.
-- **Camino crítico** (19): `C-01 paso-1-base-cli (nombre histórico; sin CLI) → C-02 paso-2-movimientos-stock → C-03 paso-3-crear-ordenes → C-04 paso-4-listado-ordenes → C-05 paso-4b-borrado-ordenes-productos → C-06 paso-5-web-local → C-06b paso-5b-fixes-menores → C-06c paso-5c-buscador-pdf → C-06d paso-5d-reporte-ordenes-fechas → C-06e paso-5e-categorias-productos → C-06f paso-5f-procesos-ordenes → C-06g paso-5g-servicios-generales → C-06h paso-5h-precios-datos-orden → C-06h2 paso-5h2-filtro-categoria-stock → C-06i paso-5i-modificar-ordenes-checkeo → C-06j paso-5j-impresion-ordenes → C-07 paso-6-migracion-supabase → C-07b paso-6b-migracion-datos-supabase → C-08 paso-7-despliegue-vercel`.
-- **Estado**: C-07b archivado (2026-11-30). Próximo: C-08 `paso-7-despliegue-vercel`, solo tras el "Continuar" del usuario.
+- **Total**: 20 changes (C-01..C-08 más C-06b..C-06k, C-06h2 y C-07b), estrictamente secuenciales.
+- **Camino crítico** (20): `C-01 paso-1-base-cli (nombre histórico; sin CLI) → C-02 paso-2-movimientos-stock → C-03 paso-3-crear-ordenes → C-04 paso-4-listado-ordenes → C-05 paso-4b-borrado-ordenes-productos → C-06 paso-5-web-local → C-06b paso-5b-fixes-menores → C-06c paso-5c-buscador-pdf → C-06d paso-5d-reporte-ordenes-fechas → C-06e paso-5e-categorias-productos → C-06f paso-5f-procesos-ordenes → C-06g paso-5g-servicios-generales → C-06h paso-5h-precios-datos-orden → C-06h2 paso-5h2-filtro-categoria-stock → C-06i paso-5i-modificar-ordenes-checkeo → C-06j paso-5j-impresion-ordenes → C-07 paso-6-migracion-supabase → C-07b paso-6b-migracion-datos-supabase → C-06k paso-5k-buscador-editar-stock → C-08 paso-7-despliegue-vercel`.
+- **Estado**: C-06k archivado (2026-12-01). Próximo: C-08 `paso-7-despliegue-vercel`, solo tras el "Continuar" del usuario.
 - **Primer change**: `C-01` (`paso-1-base-cli`).
 
 **Antes de cualquier `/opsx:propose`**: leé [CHANGES.md](CHANGES.md), identificá las dependencias del change y los archivos de "Leer antes".

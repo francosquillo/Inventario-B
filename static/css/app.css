@@ -77,10 +77,11 @@
    Móvil: todo apilado. Desde 640 px: modo + valor + resultado en una fila; nombre debajo. */
 .mline { border:1px solid var(--color-border); border-radius:var(--radius-md); padding:.625rem; background:var(--color-surface); }
 .mline[data-invalid] { border-color:var(--color-danger); box-shadow: inset 3px 0 0 var(--color-danger); }
-.mline-head { display:grid; grid-template-columns: 1.25rem 12rem minmax(0,1fr) auto; grid-template-areas: "n fil prod quitar"; gap:.5rem; align-items:start; }
+.mline-head { display:grid; grid-template-columns: 1.25rem 12rem minmax(0,1fr) auto; grid-template-areas: "n fil bus quitar" ". prod prod ."; gap:.5rem; align-items:start; }
 /* número y Quitar a la altura de los campos (debajo de las etiquetas de 1.25rem) */
 .mline-head > .line-n { grid-area:n; margin-top:1.25rem; min-height:2.5rem; display:flex; align-items:center; justify-content:flex-end; }
 .mline-head > .mh-fil { grid-area:fil; min-width:0; }
+.mline-head > .mh-bus { grid-area:bus; min-width:0; }
 .mline-head > .mh-prod { grid-area:prod; min-width:0; }
 .mline-head > [data-quitar] { grid-area:quitar; margin-top:1.25rem; }
 .mline-body { display:grid; gap:.5rem; margin-top:.5rem; padding-left:1.75rem; }
@@ -91,7 +92,7 @@
 .mline .err, .mline .hint, .mline-body > .help { margin-top:0; }
 @media (max-width: 639.98px) {
   .mline-body { padding-left:0; }
-  .mline-head { grid-template-columns: 1rem minmax(0,1fr) auto; grid-template-areas: "n fil quitar" ". prod prod"; column-gap:.375rem; row-gap:.5rem; }
+  .mline-head { grid-template-columns: 1rem minmax(0,1fr) auto; grid-template-areas: "n fil quitar" ". bus bus" ". prod prod"; column-gap:.375rem; row-gap:.5rem; }
 }
 .mlabel { font-size:var(--text-xs); font-weight:var(--weight-medium); color:var(--color-text-muted); display:block; margin-bottom:.125rem; }
 
@@ -310,3 +311,13 @@
 .chips-chk .chip::before { content:"✓ "; color:var(--color-success-fg); font-weight:var(--weight-bold); }
 
 
+
+/* C-06k: lápiz "Modificar stock" en la fila del inventario, junto a "Eliminar". */
+.tbl td.acc { white-space:nowrap; }
+.acc .btn { vertical-align:middle; }
+.acc .btn + .btn { margin-left:.375rem; }
+.btn-icon { padding:0; width:2rem; }
+.btn-icon svg { width:1rem; height:1rem; flex:none; }
+@media (max-width: 639.98px) {
+  .tbl-fit .btn-icon { padding:0; width:2.5rem; }
+}

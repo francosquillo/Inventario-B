@@ -114,6 +114,21 @@
     return celda;
   }
 
+  // Ícono de lápiz (SVG inline, 16 px; hereda el color del botón y no se anuncia: el botón tiene aria-label).
+  function iconoLapiz() {
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    [["viewBox", "0 0 24 24"], ["fill", "none"], ["stroke", "currentColor"], ["stroke-width", "2"],
+      ["stroke-linecap", "round"], ["stroke-linejoin", "round"], ["aria-hidden", "true"], ["focusable", "false"]]
+      .forEach((a) => svg.setAttribute(a[0], a[1]));
+    ["M12 20h9", "M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"].forEach((d) => {
+      const path = document.createElementNS(NS, "path");
+      path.setAttribute("d", d);
+      svg.appendChild(path);
+    });
+    return svg;
+  }
+
   function pintarTabla() {
     const cuerpo = UI.vaciar($("inv-cuerpo"));
     const texto = $("inv-buscar").value;
@@ -128,7 +143,13 @@
       fila.appendChild(nombre);
       fila.appendChild(UI.el("td", { "class": "cat-col" + (sinCat ? " cat-none" : "") }, nombreCategoriaDe(p.categoria)));
       fila.appendChild(textoStock(p));
-      const accion = UI.el("td", { "class": "r" });
+      const accion = UI.el("td", { "class": "r acc" });
+      const editar = UI.el("button", {
+        "class": "btn btn-secondary btn-sm btn-icon", type: "button", "data-editar": p.codigo,
+        "aria-label": "Modificar stock de " + p.nombre, title: "Modificar stock"
+      });
+      editar.appendChild(iconoLapiz());
+      accion.appendChild(editar);
       accion.appendChild(UI.el("button", {
         "class": "btn btn-secondary btn-sm", type: "button", "data-baja": p.codigo,
         "aria-label": "Eliminar " + p.codigo
@@ -376,12 +397,13 @@
     return li.querySelector('input[type="radio"]:checked').value;
   }
 
-  function llenarSelectMod(select, ocupados, conservar, categoria) {
+  function llenarSelectMod(select, ocupados, conservar, categoria, texto) {
     const previo = select.value;
     UI.vaciar(select);
     select.appendChild(UI.el("option", { value: "" }, "Elegí un producto…"));
-    [["Activos", Busqueda.porCategoria(productos, categoria)],
-      ["Dados de baja", Busqueda.porCategoria(inactivos, categoria)]].forEach((g) => {
+    // La búsqueda acota la lista, pero el producto ya elegido se conserva (C-06k, D3).
+    [["Activos", Busqueda.filtrarConElegido(productos, texto, categoria, previo)],
+      ["Dados de baja", Busqueda.filtrarConElegido(inactivos, texto, categoria, previo)]].forEach((g) => {
       if (g[1].length === 0) return;
       const grupo = UI.el("optgroup", { label: g[0] });
       g[1].forEach((p) => {
@@ -409,7 +431,8 @@
     const valores = filas.map((li) => li.querySelector("select[data-producto]").value);
     filas.forEach((li, i) => {
       const ocupados = new Set(valores.filter((v, j) => j !== i && v !== ""));
-      llenarSelectMod(li.querySelector("select[data-producto]"), ocupados, conservar, li.querySelector("select[data-filtro]").value);
+      llenarSelectMod(li.querySelector("select[data-producto]"), ocupados, conservar,
+        li.querySelector("select[data-filtro]").value, li.querySelector("[data-buscar]").value);
     });
     filas.forEach(actualizarAyudaMod);
     filas.forEach(actualizarLineaMod);
@@ -417,9 +440,12 @@
 
   // Ayuda de lista vacía cuando el filtro de la línea no deja activos ni dados de baja.
   function actualizarAyudaMod(li) {
-    const categoria = li.querySelector("select[data-filtro]").value;
-    const vacia = categoria !== "" && Busqueda.porCategoria(productos, categoria).length === 0
-      && Busqueda.porCategoria(inactivos, categoria).length === 0;
+    const filtro = li.querySelector("select[data-filtro]");
+    const categoria = filtro.value;
+    const texto = li.querySelector("[data-buscar]").value;
+    const hayTexto = texto.trim() !== "";
+    const vacia = (categoria !== "" || hayTexto) && Busqueda.filtrar(productos, texto, categoria).length === 0
+      && Busqueda.filtrar(inactivos, texto, categoria).length === 0;
     const id = "mod-" + li.getAttribute("data-k") + "-vacio";
     const select = li.querySelector("select[data-producto]");
     const previa = document.getElementById(id);
@@ -427,7 +453,9 @@
     if (select.getAttribute("aria-describedby") === id) select.removeAttribute("aria-describedby");
     if (!vacia) return;
     const cuerpo = li.querySelector(".mline-body");
-    cuerpo.insertBefore(UI.el("p", { "class": "help", id: id }, AYUDA_SIN_PRODUCTOS), cuerpo.firstChild);
+    cuerpo.insertBefore(UI.el("p", { "class": "help", id: id },
+      hayTexto ? Busqueda.mensajeSinCoincidencias(texto, categoria === "" ? "" : filtro.options[filtro.selectedIndex].textContent)
+        : AYUDA_SIN_PRODUCTOS), cuerpo.firstChild);
     if (!select.hasAttribute("aria-invalid")) select.setAttribute("aria-describedby", id);
   }
 
@@ -440,6 +468,10 @@
       fil.setAttribute("aria-label", "Filtrar por categoría, línea " + n);
       fil.id = "mod-" + k + "-fil";
       li.querySelector("[data-filtro-etiqueta]").setAttribute("for", fil.id);
+      const bus = li.querySelector("[data-buscar]");
+      bus.setAttribute("aria-label", "Buscar por código o nombre, línea " + n);
+      bus.id = "mod-" + k + "-bus";
+      li.querySelector("[data-buscar-etiqueta]").setAttribute("for", bus.id);
       const prod = li.querySelector("select[data-producto]");
       prod.setAttribute("aria-label", "Producto de la línea " + n);
       prod.id = "mod-" + k + "-prod";
@@ -603,7 +635,9 @@
     p.hidden = true;
   }
 
-  function abrirModificar() {
+  // Sin codigo: una linea vacia. Con codigo (lapiz de una fila): una linea con ese producto elegido,
+  // "Fijar en" = stock actual y el foco en el valor, listo para tipear el numero contado (C-06k, D7).
+  function abrirModificar(codigo) {
     ocultarExito();
     const form = $("form-modificar");
     form.reset();
@@ -611,10 +645,22 @@
     UI.ocultarAlerta($("mod-alerta"));
     $("mod-nota").hidden = true;
     ocultarGeneralMod();
-    UI.vaciar($("mod-lineas")).appendChild(nuevaLineaMod());
+    const linea = nuevaLineaMod();
+    UI.vaciar($("mod-lineas")).appendChild(linea);
     renumerarMod();
     refrescarSelectsMod(false);
+    const precargado = codigo ? buscarProducto(codigo) : null;
+    if (precargado) {
+      linea.querySelector("select[data-producto]").value = codigo;
+      aplicarProductoMod(linea);
+      actualizarLineaMod(linea);
+    }
     UI.abrir($("modal-modificar"));
+    if (precargado) {
+      const valor = linea.querySelector("[data-valor]");
+      valor.focus();
+      valor.select();
+    }
     cargarCatalogo().then((err) => {
       if (err) UI.alerta($("mod-alerta"), err.detail, "error");
       else refrescarSelectsMod(false);
@@ -815,7 +861,7 @@
       alExito: ordenCreada
     });
     $("btn-nuevo").addEventListener("click", abrirNuevo);
-    $("btn-modificar").addEventListener("click", abrirModificar);
+    $("btn-modificar").addEventListener("click", () => abrirModificar());
     $("btn-orden").addEventListener("click", abrirOrden);
     $("inv-reintentar").addEventListener("click", () => { ocultarExito(); cargar(true); });
     $("inv-buscar").addEventListener("input", aplicarBusqueda);
@@ -827,6 +873,8 @@
     $("btn-exportar-inv").addEventListener("click", exportarInventario);
 
     $("inv-cuerpo").addEventListener("click", (e) => {
+      const editar = e.target.closest("[data-editar]");
+      if (editar) { abrirModificar(editar.getAttribute("data-editar")); return; }
       const boton = e.target.closest("[data-baja]");
       if (boton) abrirBaja(boton.getAttribute("data-baja"));
     });
@@ -842,7 +890,18 @@
     $("mod-lineas").addEventListener("change", alCambiarLineaMod);
     $("mod-lineas").addEventListener("input", (e) => {
       const li = e.target.closest("li");
-      if (li) actualizarLineaMod(li);
+      if (e.target.matches("[data-buscar]")) refrescarSelectsMod(false);
+      else if (li) actualizarLineaMod(li);
+    });
+    // Escape con texto limpia solo la búsqueda; vacío, ui.js cierra el modal (C-06k, D5).
+    $("mod-lineas").addEventListener("keydown", (e) => {
+      const b = e.target.closest("[data-buscar]");
+      if (b && e.key === "Escape" && b.value !== "") {
+        e.preventDefault();
+        e.stopPropagation();
+        b.value = "";
+        refrescarSelectsMod(false);
+      }
     });
     $("form-modificar").addEventListener("submit", enviarModificar);
 

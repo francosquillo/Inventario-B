@@ -1,0 +1,41 @@
+/* Piezas nuevas de C-06k sobre los estilos reales (design-system/tokens.css + ui.css + static/css/app.css). Solo tokens existentes. */
+
+/* ---------- A. Buscador en la cabecera de la línea de "Modificar stock" (D2) ---------- */
+/* ≥ 640 px: n · filtro · buscar · Quitar / · producto (ancho de filtro + buscador) */
+.mline-head { grid-template-columns: 1.25rem 12rem minmax(0,1fr) auto; grid-template-areas: "n fil bus quitar" ". prod prod ."; row-gap:.5rem; }
+.mline-head > .mh-bus { grid-area:bus; min-width:0; }
+/* < 640 px: n · filtro · Quitar / buscar / producto, cada uno a todo el ancho */
+@media (max-width: 639.98px) {
+  .mline-head { grid-template-columns: 1rem minmax(0,1fr) auto; grid-template-areas: "n fil quitar" ". bus bus" ". prod prod"; }
+}
+/* Ayuda de lista vacía (mismo .help de C-06h2) */
+.mline-body > .help { margin-top:0; }
+
+/* ---------- B. Lápiz en la fila del inventario (D6) ---------- */
+.tbl td.acc { white-space:nowrap; }
+.acc .btn { vertical-align:middle; }
+.acc .btn + .btn { margin-left:.375rem; }
+.btn-icon { padding:0; width:2rem; }
+.btn-icon svg { width:1rem; height:1rem; flex:none; }
+@media (max-width: 639.98px) {
+  .tbl-fit .btn-icon { padding:0; width:2.5rem; }
+}
+
+/* ---------- C. Chrome de la maqueta (no es parte de la app) ---------- */
+[data-show][hidden] { display:none !important; }
+.mk-focus { box-shadow: var(--focus-ring) !important; }
+.mk-bar { position:relative; z-index:60; background:var(--color-surface-2); border-bottom:2px dashed var(--color-border); font-size:var(--text-sm); color:var(--color-text); }
+.mk-bar-in { max-width:64rem; margin:0 auto; padding:.5rem 1rem; display:flex; flex-wrap:wrap; align-items:center; gap:.375rem .75rem; }
+.mk-tag { font-size:var(--text-xs); font-weight:var(--weight-bold); letter-spacing:.06em; text-transform:uppercase; background:var(--color-warning-subtle); color:var(--color-warning-fg); padding:.125rem .375rem; border-radius:var(--radius-sm); }
+.mk-bar select { min-height:2.25rem; max-width:100%; padding:0 .5rem; border:1px solid var(--color-border-strong); border-radius:var(--radius-md); background:var(--color-surface); color:var(--color-text); font-size:var(--text-sm); }
+.mk-desc { flex-basis:100%; color:var(--color-text-muted); font-size:var(--text-xs); }
+.mk-captura .mk-bar { display:none; }
+/* Ilustración del desplegable abierto (el nativo no se captura abierto) */
+select.mk-open { height:auto; padding-top:.25rem; padding-bottom:.25rem; }
+select.mk-open optgroup { font-style:normal; font-weight:var(--weight-semibold); color:var(--color-text-muted); }
+select.mk-open option { color:var(--color-text); padding:.125rem 0; }
+select.mk-open option:disabled { color:var(--color-text-muted); }
+/* ?largo: el modal entero sin overlay, para capturas de página completa */
+.mk-largo .overlay { position:static; min-height:100dvh; align-items:flex-start; }
+.mk-largo .modal { max-height:none !important; }
+.mk-largo main { display:none; }
