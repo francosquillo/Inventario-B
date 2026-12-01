@@ -285,5 +285,5 @@ Usuario → Adaptador → OrdenService → OrdenRepo.crear_con_descuento()
 **Pasos**:
 1. Crear proyecto Supabase y ejecutar `schema.sql` (tablas + RPC); correr script de seed del admin.
 2. Subir el repo a GitHub.
-3. Importar en Vercel; cargar `SUPABASE_URL`, `SUPABASE_KEY`, `SECRET_KEY` (y `ADMIN_DEFAULT_PASSWORD` para el seed).
+3. Importar en Vercel; cargar `INVENTARIO_BACKEND=supabase`, `SUPABASE_URL`, `SUPABASE_KEY` y `SECRET_KEY` solo en el entorno Production (sin `ADMIN_DEFAULT_PASSWORD`: no se siembra en producción, DD-20).
 4. Verificar login, inventario y una orden de prueba.

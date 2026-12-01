@@ -476,9 +476,9 @@ C-01 → C-02 → C-03 → C-04 → C-05 → C-06 → C-06b → C-06c → C-06d 
 
 ### [C-08] `paso-7-despliegue-vercel`
 > Nombre histórico: `paso-6-despliegue-vercel`.
-- **Estado**: `[ ]` pendiente
+- **Estado**: `[x]` archivado (2026-12-01). Despliegue manual en Vercel hecho y verificado por el usuario (2026-12-01).
 - **Scope**:
-  - `api/index.py` (entrypoint serverless, exporta `app` FastAPI; despliega con el backend Supabase, `INVENTARIO_BACKEND=supabase`), `static/` (servido con `StaticFiles` y/o ruteo estático: definir aquí), `vercel.json`
+  - `api/index.py` (entrypoint serverless, exporta `app` FastAPI; despliega con el backend Supabase, `INVENTARIO_BACKEND=supabase`) (reemplazado por `index.py` en la raíz, decisión del usuario en el propose), `static/` (servido con `StaticFiles` y/o ruteo estático: definir aquí), `vercel.json`
   - `requirements.txt` (`fastapi`, `uvicorn`, `supabase`, `python-dotenv`, `itsdangerous`; versiones fijadas en este paso; `httpx` solo en `requirements-dev.txt`), `.env.example` (solo nombres), `.gitignore` (incluye `.env`)
   - README con guía: Supabase, `schema.sql`, seed admin, GitHub, Vercel, variables de entorno, verificación (US-011)
   - Tests `unittest`: smoke del entrypoint, ausencia de secretos hardcodeados, presencia de variables en `.env.example`

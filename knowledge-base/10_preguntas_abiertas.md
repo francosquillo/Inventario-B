@@ -21,4 +21,6 @@ Las preguntas del discovery (reactivación de productos, fecha de orden, tipo de
 | ID | Prioridad | Pregunta | Bloquea | Decisor |
 |----|-----------|----------|---------|---------|
 | PA-03 | Media | ¿Cómo se darán de alta usuarios adicionales y cómo se cambia la contraseña de `admin`? (fuera de v1 por ahora) | Paso 5 / posterior | Usuario |
+| PA-10 | Media | El login queda expuesto a internet sin límite de intentos (rate limiting). Riesgo aceptado en C-08 (contraseñas largas); ¿se agrega un límite por IP o por usuario en un change posterior? | Posterior (no bloquea) | Usuario |
 | PA-08 | Baja | ¿Cuántos usuarios y qué volumen de productos/órdenes se esperan (para dimensionar paginación del listado)? | Paso 5 | Usuario |
+| PA-09 | Baja | La consola del navegador advierte que `cdn.tailwindcss.com` no debe usarse en producción. ¿Se compila el CSS una vez con el CLI standalone de Tailwind en `static/css/` y se quita el script CDN? Posible change futuro (C-09), sin entrada en `CHANGES.md` todavía. | Posterior (no bloquea) | Usuario |

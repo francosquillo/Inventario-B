@@ -39,11 +39,11 @@ Nota de diseño visual: el Paso 5 incluye UI nueva, por lo que aplica la políti
 | 6 (C-07, archivado 2026-11-30) | Backend Supabase: `schema.sql` (13 tablas + funciones RPC para las operaciones atómicas), RLS sin políticas y privilegios revocados, paridad con SQLite (normalización, mensajes, `created_at` -03:00, ids identity nunca reutilizados), script de seed del admin, repositorios Supabase que reemplazan a SQLite sin tocar los services, tests de contrato compartidos, `supabase` en `requirements.txt` y selector `INVENTARIO_BACKEND=sqlite\|supabase` (por defecto `sqlite`) | Persistencia de US-001 a US-009 en Postgres |
 | 6b (C-07b, archivado 2026-11-30) | Migración única de los datos reales de `dev-local.db` a la base Supabase de producción (ejecutada por el usuario; limpieza de `importar_datos`, secuencias y clave hecha) | Persistencia de datos existentes |
 
-## Fase 4 — Despliegue en Vercel
+## Fase 4 — Despliegue en Vercel (completada 2026-12-01)
 
 | Paso | Contenido | Historias |
 |------|-----------|-----------|
-| 7 | `api/index.py` (exporta `app` FastAPI), `static/` (definir `StaticFiles` y/o ruteo estático en `vercel.json`), `vercel.json`, `requirements.txt` (`fastapi`, `uvicorn`, `supabase`, `python-dotenv`, `itsdangerous`; versiones fijadas aquí; `httpx` solo en `requirements-dev.txt`), `.env.example`, `.gitignore`, README con guía (Supabase, schema.sql, GitHub, Vercel, variables de entorno, verificación) | US-011 |
+| 7 (C-08, archivado 2026-12-01) | Entrada `index.py` en la raíz (zero-config FastAPI; fábrica `inventario/api/produccion.py`, DD-14/DD-15); `static/` servido por `StaticFiles` dentro de la función (sin CDN); `vercel.json` (`regions: ["iad1"]`, `excludeFiles`); `.python-version` 3.14; `requirements.txt` fijado (`fastapi`, `uvicorn`, `supabase`, `python-dotenv`, `itsdangerous`; `httpx` solo en `requirements-dev.txt`); `.env.example`; `.gitignore` (`.env.*`, `.vercel/`, `.engram/`); README con guía de despliegue. Despliegue manual hecho por el usuario el 2026-12-01 (variables solo en Production; cookie `Secure` verificada) | US-011 |
 
 ## Dependencias entre pasos
 

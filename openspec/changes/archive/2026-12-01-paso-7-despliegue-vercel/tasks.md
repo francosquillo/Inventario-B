@@ -56,19 +56,19 @@
 
 - [x] 6.1 RED (`tests/test_config_despliegue.py`): el README tiene la sección "Desplegar en Vercel", dice que el repo es público (y no recomienda privado), nombra `INVENTARIO_BACKEND`, `SECRET_KEY`, `SUPABASE_URL`, `SUPABASE_KEY`, dice que no se siembra el admin ni se define `ADMIN_DEFAULT_PASSWORD` en producción, y el escáner de 5.1 no encuentra nada en ella; verificar rojo
 - [x] 6.2 GREEN: escribir la guía (design D12) con las respuestas de Q2-Q4, Q8, Q9: requisitos, GitHub, proyecto Vercel, variables (tabla sin valores, *Sensitive*, alcance), región, verificación, rotación, rollback; actualizar el párrafo inicial del README (ya no es solo local); verde
-- [ ] 6.3 Actualizar KB: `08_arquitectura_propuesta.md` (estructura: `index.py` raíz en vez de `api/index.py`, `vercel.json`, `.python-version`), `09_decisiones_y_supuestos.md` (DD nueva: entrypoint zero-config + fábrica de producción + cookie `Secure` forzada; aclarar DD-03 estáticos), `11_plan_de_pasos_y_despliegue.md` (Paso 7), `10_preguntas_abiertas.md` (pendiente: rate limiting del login si el usuario lo quiere registrar); verificar con `git diff --stat` que solo cambian esos archivos
+- [x] 6.3 Actualizar KB (hecho 2026-12-01): `08_arquitectura_propuesta.md` (estructura: `index.py` raíz en vez de `api/index.py`, `vercel.json`, `.python-version`), `09_decisiones_y_supuestos.md` (DD nueva: entrypoint zero-config + fábrica de producción + cookie `Secure` forzada; aclarar DD-03 estáticos), `11_plan_de_pasos_y_despliegue.md` (Paso 7), `10_preguntas_abiertas.md` (pendiente: rate limiting del login si el usuario lo quiere registrar); verificar con `git diff --stat` que solo cambian esos archivos
 - [x] 6.4 Integración: suite completa verde con SQLite **y** el proyecto de prueba (0 skips, `-W error::ResourceWarning`); `openspec validate paso-7-despliegue-vercel --strict` OK; verify
 
 ## 7. Despliegue real — MANUAL, lo ejecuta el usuario (solo tras apply + verify y su aprobación explícita)
 
 > Ningún agente ejecuta estos pasos, ni la CLI `vercel`, ni conecta a producción. El agente puede acompañar leyendo la salida o capturas que el usuario pegue (nunca valores de claves).
 
-- [ ] 7.1 Usuario: commit de C-08 (lo pide explícitamente) y `git status` limpio sin `.env` ni `*.db`; el repo de GitHub ya existe (**público**, Q9; `.engram/` no se versiona); hacer push de `main`
-- [ ] 7.2 Usuario: en Supabase de producción crear una **clave secreta exclusiva** "vercel" (según Q2); generar una `SECRET_KEY` nueva con `python -c "import secrets; print(secrets.token_urlsafe(32))"`
-- [ ] 7.3 Usuario: Vercel → Add New Project → importar el repo; comprobar que detecta FastAPI y `index.py`; cargar `INVENTARIO_BACKEND=supabase`, `SECRET_KEY`, `SUPABASE_URL`, `SUPABASE_KEY` como *Sensitive* con alcance según Q3; fijar la región según Q4; **no** cargar `ADMIN_DEFAULT_PASSWORD`
-- [ ] 7.4 Usuario: deploy; si el build no detecta el entrypoint, avisar al agente (plan B design D1-B vía `/opsx:update`)
-- [ ] 7.5 Usuario: verificación (según Q8): login con su contraseña real, inventario, `/ordenes`, `/reportes`, `/docs`; cookie `inventario_session` con `Secure` en DevTools; Runtime Logs sin errores ni valores de claves
-- [ ] 7.6 Usuario: confirmar al agente el resultado (OK / falla con el mensaje del log, sin secretos)
+- [x] 7.1 Usuario: commit de C-08 y push de `main`; el repo de GitHub es **público** (Q9; `.engram/` no se versiona) (hecho por el usuario, 2026-12-01)
+- [x] 7.2 Usuario: en Supabase de producción crear una **clave secreta exclusiva** "vercel" (según Q2); generar una `SECRET_KEY` nueva con `python -c "import secrets; print(secrets.token_urlsafe(32))"` (hecho por el usuario, 2026-12-01)
+- [x] 7.3 Usuario: Vercel → Add New Project → importar el repo; comprobar que detecta FastAPI y `index.py`; cargar `INVENTARIO_BACKEND=supabase`, `SECRET_KEY`, `SUPABASE_URL`, `SUPABASE_KEY` como *Sensitive* con alcance según Q3; fijar la región según Q4; **no** cargar `ADMIN_DEFAULT_PASSWORD` (hecho por el usuario, 2026-12-01: preset FastAPI y `index.py` detectados, sin build command; 4 variables cargadas solo en Production)
+- [x] 7.4 Usuario: deploy; si el build no detecta el entrypoint, avisar al agente (plan B design D1-B vía `/opsx:update`) (hecho por el usuario, 2026-12-01: deploy OK, no hizo falta el plan B)
+- [x] 7.5 Usuario: verificación (según Q8) (hecho por el usuario, 2026-12-01: login con contraseña real, pantallas cargan, cookie `inventario_session` con Secure + HttpOnly + SameSite=Lax, Runtime Logs sin errores; el ingreso/egreso de 1 unidad es opcional y no fue confirmado explícitamente): login con su contraseña real, inventario, `/ordenes`, `/reportes`, `/docs`; cookie `inventario_session` con `Secure` en DevTools; Runtime Logs sin errores ni valores de claves
+- [x] 7.6 Usuario: confirmar al agente el resultado (OK / falla con el mensaje del log, sin secretos) (hecho por el usuario, 2026-12-01: "todo bien")
 
 ## Workflow follow-up
 

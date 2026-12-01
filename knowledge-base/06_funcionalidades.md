@@ -356,9 +356,9 @@ Organizadas por épica y por historia de usuario (US-NNN). El campo "Paso" mapea
 **Paso**: 6
 
 **Criterios de aceptación**:
-- [ ] Estructura `api/index.py`, `static/`, `vercel.json`, `requirements.txt`, `.env.example`, `.gitignore`.
-- [ ] README con guía: Supabase, `schema.sql`, GitHub, Vercel, variables de entorno, verificación.
-- [ ] Ningún secreto en el repositorio.
+- [x] Estructura `index.py` (raíz, DD-14), `static/`, `vercel.json`, `requirements.txt`, `.env.example`, `.gitignore`.
+- [x] README con guía: Supabase, `schema.sql`, GitHub, Vercel, variables de entorno, verificación.
+- [x] Ningún secreto en el repositorio (escáner en tests, DD-19).
 
 **Reglas relacionadas**: RN-SE-01, RN-SE-02, RN-SE-04
 

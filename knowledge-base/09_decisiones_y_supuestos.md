@@ -17,7 +17,7 @@
 **Trade-offs aceptados**: más archivos e indirección desde el inicio.
 
 ### DD-03 — FastAPI como framework web (cambio decidido por el usuario 2026-11-19)
-**Decisión**: backend web en FastAPI (ASGI), con `uvicorn` en desarrollo local y `api/index.py` exportando `app` en el runtime Python de Vercel. Validación HTTP con modelos Pydantic.
+**Decisión**: backend web en FastAPI (ASGI), con `uvicorn` en desarrollo local y `index.py` en la raíz exportando `app` en el runtime Python de Vercel (ver DD-14). Validación HTTP con modelos Pydantic.
 **Contexto**: cambio de Flask a FastAPI decidido por el usuario el 2026-11-19, antes de escribir código de la Fase 2.
 **Alternativas consideradas**: Flask (decisión original; WSGI, plantillas Jinja2).
 **Justificación**: validación automática por esquema (Pydantic), inyección de dependencias para la auth, docs OpenAPI de serie, tipado; el frontend estático + API JSON encaja naturalmente.
@@ -25,7 +25,7 @@
 
 ### DD-11 — Frontend estático + API JSON, sin templates (2026-11-19)
 **Decisión**: páginas HTML estáticas en `static/` (`login.html`, `index.html` = inventario, `ordenes.html`) con `static/js/` y `static/css/` (`tokens.css`, `ui.css` del design-system); todos los datos vía `fetch` a `/api/...`; ante 401 el JS redirige al login. No se usa Jinja2 ni carpeta `templates/`.
-**Contexto**: el brief mencionó `templates/` solo como ejemplo ("ej."), no como requisito. FastAPI sirve estáticos con `StaticFiles` y/o el ruteo estático de Vercel (a definir en el Paso 6).
+**Contexto**: el brief mencionó `templates/` solo como ejemplo ("ej."), no como requisito. FastAPI sirve estáticos con `StaticFiles` y/o el ruteo estático de Vercel (a definir en el Paso 6; resuelto en el Paso 7: `StaticFiles` dentro de la función, sin ruteo estático de Vercel, ver DD-14).
 **Alternativas consideradas**: render server-side con Jinja2 y `templates/`.
 **Justificación**: separación clara frontend/backend, API reutilizable, menos acoplamiento.
 **Trade-offs aceptados**: la protección de las páginas depende del JS y de los 401 de la API (los datos nunca se exponen sin sesión); posible parpadeo previo a la redirección.
@@ -61,7 +61,7 @@
 **Trade-offs aceptados**: lógica de negocio duplicada en SQL (validación de stock) además de los services; hay que mantener paridad con la implementación SQLite y testearla.
 
 ### DD-07 — Contraseña inicial del admin desde variable de entorno (confirmada por el usuario 2026-11-19)
-**Decisión**: la contraseña inicial de `admin` se lee de `ADMIN_DEFAULT_PASSWORD`. Si no está definida, en el backend local (SQLite) se genera una contraseña aleatoria que se imprime UNA sola vez en la consola del servidor (log de uvicorn) durante la primera inicialización (lifespan de FastAPI) (nunca se hardcodea ni se guarda en texto plano). En Supabase/Vercel la variable es obligatoria para el script de seed.
+**Decisión**: la contraseña inicial de `admin` se lee de `ADMIN_DEFAULT_PASSWORD`. Si no está definida, en el backend local (SQLite) se genera una contraseña aleatoria que se imprime UNA sola vez en la consola del servidor (log de uvicorn) durante la primera inicialización (lifespan de FastAPI) (nunca se hardcodea ni se guarda en texto plano). En Supabase la variable es obligatoria para el script de seed; en producción (Vercel) no se siembra ni se define (DD-20).
 **Contexto**: la consigna pide `admin` por defecto con contraseña hasheada, pero prohíbe secretos en el código.
 **Alternativas consideradas**: constante `admin/admin` documentada (descartada: insegura y contradice RN-SE-01); pedirla por consola en el primer arranque (descartada además por la eliminación de la CLI).
 **Justificación**: cumple RN-SE-01 y no deja credenciales conocidas.
@@ -92,6 +92,41 @@
 **Decisión**: herramienta de operador de un solo uso con origen en solo lectura, validación previa, simulación, destino vacío obligatorio y copia en una transacción mediante la RPC temporal `importar_datos` (`supabase/importacion.sql`), que se elimina después de migrar. La ejecución real la hace el usuario; los agentes nunca conectan a producción. La clave de la migración es exclusiva y se revoca al terminar. Sin partición de la copia: si supera el tope de 5 MB se aborta.
 **Aclaración**: las herramientas de operador (`herramientas/`, como `migrar_a_supabase.py` y `sembrar_admin.py`) no son una CLI de usuario final; la interfaz de uso sigue siendo la web y la API (ver DD-12 y la aclaración de C-07).
 **Estado**: implementado y ejecutado en producción el 2026-11-30; limpieza final (tarea 5.5) pendiente de confirmar.
+
+### DD-14 — Entrada de Vercel `index.py` en la raíz (zero-config), en lugar de `api/index.py` (C-08, 2026-12-01)
+**Contexto**: el KB y `CHANGES.md` preveían `api/index.py` + reescrituras en `vercel.json`, escritos antes de que el preset de FastAPI de Vercel existiera.
+**Decisión**: `index.py` en la raíz exporta `app`; Vercel lo detecta solo, enruta todas las rutas a una única función y `vercel.json` no declara `rewrites` ni `env`. Los estáticos quedan en la función (`StaticFiles`, sin CDN) para que las URLs y cabeceras sean idénticas a local. Python 3.14 por `.python-version` (la suite corre en 3.14).
+**Alternativas consideradas**: `api/index.py` con reescrituras (descartada: rutas frágiles y páginas protegidas sin la verificación de sesión); `pyproject.toml` con `[tool.vercel] entrypoint` (plan B si la detección fallara).
+**Trade-offs aceptados**: ninguno relevante; el primer deploy confirmó la detección (no hizo falta el plan B).
+
+### DD-15 — Fábrica de producción con validación al arrancar y cookie `Secure` forzada (C-08, 2026-12-01)
+**Decisión**: `inventario/api/produccion.py` (`crear_app_produccion`) exige backend `supabase` y `SECRET_KEY`, `SUPABASE_URL`, `SUPABASE_KEY` no vacías (solo espacios cuenta como vacía). Si falta alguna, falla una sola vez nombrando todas las faltantes, sin valores. No depende de `VERCEL`/`VERCEL_ENV`: el entrypoint es la señal de producción. La cookie de sesión usa `https_only=True` fijo, sin importar `SESSION_HTTPS_ONLY`.
+**Contexto**: un olvido en el panel de Vercel no debe degradar la base a SQLite efímero ni la cookie a una versión sin `Secure`.
+**Trade-offs aceptados**: `SESSION_HTTPS_ONLY` no aplica en producción; local no cambia.
+
+### DD-16 — Variables de entorno solo en el entorno Production de Vercel (C-08, 2026-12-01)
+**Decisión**: `INVENTARIO_BACKEND`, `SECRET_KEY`, `SUPABASE_URL` y `SUPABASE_KEY` se cargan como *Sensitive* con alcance solo Production. Un deploy de preview no arranca (la fábrica lo rechaza con mensaje claro) en lugar de escribir en la base real.
+**Trade-offs aceptados**: los previews de otras ramas o PR quedan caídos; el trabajo se hace en `main`.
+
+### DD-17 — Clave de Supabase exclusiva para Vercel y `SECRET_KEY` propia de producción (C-08, 2026-12-01)
+**Decisión**: se crea una clave secreta nueva de Supabase (nombre "vercel") y una `SECRET_KEY` distinta de la local, generada con `secrets.token_urlsafe(32)`. Ambas viven solo en Vercel.
+**Contexto**: así se revoca una clave sin cortar la otra. Rotación documentada en el README (crear, cargar, redeploy, revocar). Cambiar `SECRET_KEY` cierra todas las sesiones.
+
+### DD-18 — Región de la función `iad1` (C-08, 2026-12-01)
+**Decisión**: `vercel.json` fija `"regions": ["iad1"]` (Washington, D.C.) para que quede explícito. El proyecto Supabase de producción está en `us-east-1`, cerca de esa región.
+**Contexto**: es el default de Vercel, pero dejarlo implícito podía cambiar sin aviso.
+
+### DD-19 — Repositorio público: secretos solo en Vercel, `.engram/` y `.vercel/` fuera de git (C-08, 2026-12-01)
+**Decisión**: el repo de GitHub es público. `.gitignore` agrega `.env.*` (salvo `.env.example`), `.vercel/` y `.engram/` (la memoria del agente no se publica). Un test escanea los archivos versionados (`git ls-files`) en busca de claves de Supabase, JWT y asignaciones de secretos, e informa archivo y línea sin el valor.
+**Trade-offs aceptados**: cualquiera puede leer el código; la seguridad depende de que los secretos nunca entren al repo (RN-SE-01).
+
+### DD-20 — Sin siembra de admin en producción (C-08, 2026-12-01)
+**Decisión**: en producción no se ejecuta el seed ni se define `ADMIN_DEFAULT_PASSWORD`. Los usuarios reales ya están migrados (DD-13, C-07b).
+**Contexto**: el backend `supabase` no siembra al arrancar (C-07); la contraseña inicial de DD-07 aplica solo a la base local.
+
+### DD-21 — `/docs` disponible en producción (C-08, 2026-12-01)
+**Decisión**: la Swagger UI se mantiene en Vercel porque es la única UI para administrar categorías y procesos. Las operaciones exigen sesión; `/docs` y `/openapi.json` solo muestran la forma de la API.
+**Trade-offs aceptados**: se expone la forma de la API a internet (sin datos).
 
 ## Supuestos inferidos
 

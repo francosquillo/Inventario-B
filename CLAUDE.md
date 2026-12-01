@@ -18,7 +18,7 @@ Inventario-B controla stock de piezas y órdenes de trabajo de un taller o pyme 
 | Fase 2 — frontend | HTML5 + Tailwind CSS vía CDN + JavaScript vanilla | Navegadores modernos |
 | Fase 3 — backend Supabase | Se agrega el cliente `supabase` (Python, síncrono) y repositorios Supabase que reemplazan a SQLite sin tocar los services; selector `INVENTARIO_BACKEND=sqlite\|supabase` (por defecto `sqlite`) | Versiones a fijar en el Paso 7 |
 | Fase 3 — base de datos | Supabase (PostgreSQL gestionado) + funciones PL/pgSQL vía RPC | PostgreSQL 15+ |
-| Fase 4 — despliegue | Vercel (Serverless Functions, runtime Python), GitHub como origen | — |
+| Fase 4 — despliegue | Vercel (función Python única con entrada `index.py` en la raíz, región `iad1`), GitHub como origen | — |
 
 Las versiones exactas se fijan en `requirements.txt` durante el Paso 5/6.
 
@@ -76,7 +76,7 @@ El plan de implementación completo está en [CHANGES.md](CHANGES.md). Resumen:
 
 - **Total**: 20 changes (C-01..C-08 más C-06b..C-06k, C-06h2 y C-07b), estrictamente secuenciales.
 - **Camino crítico** (20): `C-01 paso-1-base-cli (nombre histórico; sin CLI) → C-02 paso-2-movimientos-stock → C-03 paso-3-crear-ordenes → C-04 paso-4-listado-ordenes → C-05 paso-4b-borrado-ordenes-productos → C-06 paso-5-web-local → C-06b paso-5b-fixes-menores → C-06c paso-5c-buscador-pdf → C-06d paso-5d-reporte-ordenes-fechas → C-06e paso-5e-categorias-productos → C-06f paso-5f-procesos-ordenes → C-06g paso-5g-servicios-generales → C-06h paso-5h-precios-datos-orden → C-06h2 paso-5h2-filtro-categoria-stock → C-06i paso-5i-modificar-ordenes-checkeo → C-06j paso-5j-impresion-ordenes → C-07 paso-6-migracion-supabase → C-07b paso-6b-migracion-datos-supabase → C-06k paso-5k-buscador-editar-stock → C-08 paso-7-despliegue-vercel`.
-- **Estado**: C-06k archivado (2026-12-01). Próximo: C-08 `paso-7-despliegue-vercel`, solo tras el "Continuar" del usuario.
+- **Estado**: C-08 archivado (2026-12-01). Roadmap completo: los 20 changes archivados; la app está desplegada en Vercel con Supabase.
 - **Primer change**: `C-01` (`paso-1-base-cli`).
 
 **Antes de cualquier `/opsx:propose`**: leé [CHANGES.md](CHANGES.md), identificá las dependencias del change y los archivos de "Leer antes".
@@ -109,6 +109,6 @@ Son contrato; romperlas es un defecto.
 6. /opsx:archive <change> + marcar [x]           → cerrar el change; esperar "Continuar"
 ```
 
-Un change a la vez. Para `paso-5-web-local` (UI nueva) aplica el mockup gate: mockups aprobados por el usuario ANTES de `/opsx:apply`, respetando el design system vigente (Revision 2, tema oscuro único, pendiente de aprobación).
+Un change a la vez. Para `paso-5-web-local` (UI nueva) aplica el mockup gate: mockups aprobados por el usuario ANTES de `/opsx:apply`, respetando el design system vigente (Revision 2, tema oscuro único, aprobada el 2026-11-20).
 
 Aplicar TODAS las reglas duras en cada paso. Ante conflicto entre la KB y este archivo, las reglas duras prevalecen.
