@@ -1,6 +1,6 @@
 # Inventario-B
 
-Control de stock de piezas y órdenes de trabajo para un taller o pyme chica. Backend FastAPI + SQLite con una web local (HTML estático + Tailwind + JavaScript vanilla) servida por el mismo servidor.
+Control de stock de piezas y órdenes de trabajo para un taller o pyme chica. Backend FastAPI con una web (HTML estático + Tailwind + JavaScript vanilla) servida por el mismo servidor. En local corre sobre SQLite o Supabase; en producción se despliega en Vercel sobre Supabase (ver "Desplegar en Vercel").
 
 ## Correr en local
 
@@ -116,6 +116,30 @@ La sesión dura 12 horas desde la última petición.
 - **Producto**: por defecto "Todos los productos"; también se puede filtrar por uno de los productos usados en alguna orden (activos y dados de baja).
 - **Exportar PDF**: exporta el último reporte generado (título, rango, cantidad de productos y tabla); el archivo se propone como `reporte-AAAA-MM-DD_AAAA-MM-DD`.
 - **API** (requieren sesión, solo lectura): `GET /api/reportes/productos-en-ordenes?desde=&hasta=&codigo=` y `GET /api/reportes/productos-usados`.
+
+## Desplegar en Vercel
+
+El despliegue lo hacés vos a mano (ningún agente ejecuta la CLI de Vercel ni toca producción). La app de producción arranca por `index.py` (raíz del repo), que usa `inventario/api/produccion.py`: exige backend Supabase y fuerza la cookie de sesión `Secure`. El arranque local (`inventario.api.main`) no cambia.
+
+> **El repositorio es público** (`github.com/francosquillo/Inventario-B`). Por eso ningún secreto va en el repo: viven **solo** en las variables de entorno de Vercel. El `.env`, los `*.db` y `.engram/` están en `.gitignore`; antes de cada push mirá `git status` y confirmá que no aparece ninguno. Un test (`tests/test_secretos_repo.py`) escanea los archivos versionados en busca de claves.
+
+1. **Requisitos previos**: el proyecto Supabase de producción ya tiene `supabase/schema.sql` aplicado y los datos migrados (`paso-6b`). **No** vuelvas a aplicar `schema.sql` ni a migrar.
+2. **GitHub**: hacé push de `main` al repositorio (ya existe como `origin`). Trabajar en `main` evita previews: las variables solo existen en Production, así que un deploy de preview no arranca (a propósito, para que nunca escriba en la base real).
+3. **Proyecto en Vercel**: Add New Project, importá el repositorio. Vercel detecta FastAPI y el entrypoint `index.py`; no hay build command ni output directory. La versión de Python sale de `.python-version` (3.14) y las dependencias de `requirements.txt`.
+4. **Variables de entorno** (Settings, Environment Variables; marcá cada una como *Sensitive* y dejá solo el alcance **Production**):
+
+   | Variable | Qué va | De dónde sale |
+   |----------|--------|---------------|
+   | `INVENTARIO_BACKEND` | `supabase` (con otro valor la app no arranca) | fijo |
+   | `SECRET_KEY` | Una clave **nueva**, distinta de la local | `python -c "import secrets; print(secrets.token_urlsafe(32))"` |
+   | `SUPABASE_URL` | URL del proyecto Supabase de producción | Supabase, Project Settings, API |
+   | `SUPABASE_KEY` | Clave secreta **nueva y exclusiva para Vercel** (nombre "vercel") | Supabase, API Keys, Secret keys |
+
+   El admin **no se siembra** en producción: los usuarios reales ya están en la base. No definas `ADMIN_DEFAULT_PASSWORD` en Vercel. `SESSION_HTTPS_ONLY` tampoco hace falta (en producción la cookie es siempre `Secure`).
+5. **Región**: `vercel.json` fija la función en `iad1` (Washington, D.C.), cercana al proyecto Supabase en `us-east-1`. Comprobala en Settings, Functions.
+6. **Deploy y verificación**: tras el deploy, probá login con tu contraseña real, `/inventario`, `/ordenes`, `/reportes` y `/docs`; en DevTools la cookie `inventario_session` debe tener `Secure` y `HttpOnly`; en Runtime Logs no debe haber errores ni valores de claves. Para probar escritura hacé un ingreso y un egreso de 1 unidad de un producto y revertilos.
+7. **Rotación de claves**: `SECRET_KEY` nueva cierra todas las sesiones abiertas (cargala y hacé redeploy). Clave de Supabase: crear una nueva, cargarla en Vercel, redeploy y recién entonces revocar la vieja.
+8. **Vuelta atrás**: en Vercel, Deployments, Instant Rollback al deploy anterior; los datos de Supabase no cambian. Si una clave se expuso, revocala en Supabase y generá otra.
 
 ## Tests
 

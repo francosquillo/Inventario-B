@@ -3,3 +3,7 @@
 __pycache__/
 .venv/
 .playwright-mcp/
+.env.*
+!.env.example
+.vercel/
+.engram/
